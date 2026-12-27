@@ -1,9 +1,10 @@
-"""이미지 파일을 Claude Haiku 5.5로 OCR해서 출력한다.
+"""이미지에서 전성분만 Claude Haiku 5.5로 추출해 JSON으로 출력한다.
 
 사용법: python ocr.py <이미지 파일>
 """
 
 import base64
+import json
 import mimetypes
 import os
 import sys
@@ -12,10 +13,19 @@ import anthropic
 
 MODEL = "claude-haiku-5-5"
 PROMPT = (
-    "이 이미지에 있는 모든 글자를 위에서 아래 순서로 그대로 옮겨 적어 주세요. "
-    "줄바꿈을 유지하고, 오타를 고치거나 요약하지 마세요. "
-    "바코드 아래 숫자도 포함하세요. 옮겨 적은 글만 출력하세요."
+    "이 이미지에서 전성분 항목만 추출하세요. 성분 하나를 배열의 원소 하나로 하고, "
+    "이미지에 적힌 순서와 표기를 그대로 유지하세요. "
+    "'1,2-헥산다이올'처럼 성분명 안의 쉼표에서는 나누지 말고, "
+    "'(45 ppm)' 같은 함량 표시는 해당 성분에 붙여 두세요. "
+    "줄바꿈으로 나뉜 성분명은 하나로 이으세요. "
+    "사용 시 주의사항 등 전성분이 아닌 글은 제외하세요."
 )
+SCHEMA = {
+    "type": "object",
+    "properties": {"ingredients": {"type": "array", "items": {"type": "string"}}},
+    "required": ["ingredients"],
+    "additionalProperties": False,
+}
 MEDIA_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp"}
 
 
@@ -37,6 +47,7 @@ def main() -> None:
     response = client.messages.create(
         model=MODEL,
         max_tokens=16000,
+        output_config={"format": {"type": "json_schema", "schema": SCHEMA}},
         messages=[
             {
                 "role": "user",
@@ -51,10 +62,6 @@ def main() -> None:
         ],
     )
 
-    for block in response.content:
-        if block.type == "text":
-            print(block.text)
-
     print(
         f"model={response.model} stop_reason={response.stop_reason} "
         f"input_tokens={response.usage.input_tokens} "
@@ -62,7 +69,10 @@ def main() -> None:
         file=sys.stderr,
     )
     if response.stop_reason != "end_turn":
-        sys.exit("응답이 정상 종료되지 않아 결과가 불완전할 수 있습니다.")
+        sys.exit("응답이 정상 종료되지 않아 결과를 출력하지 않습니다.")
+
+    text = "".join(b.text for b in response.content if b.type == "text")
+    print(json.dumps(json.loads(text), ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
