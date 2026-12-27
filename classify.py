@@ -1,5 +1,8 @@
 """리뷰를 Claude Haiku 5.5로 긍정/부정/혼합/중립 중 하나로 분류한다.
 
+Anthropic API 호출이 실패하면 Claude Code 헤드리스 모드(claude -p)로 다시 시도한다.
+결과(클래스 이름)는 stdout, 어느 경로를 썼는지는 stderr로 출력한다.
+
 사용법:
     python classify.py "리뷰 내용"
     python classify.py            # 리뷰를 한 줄씩 입력, 빈 줄이면 종료
@@ -7,7 +10,9 @@
 
 import json
 import os
+import subprocess
 import sys
+import tempfile
 
 import anthropic
 
@@ -29,8 +34,18 @@ SCHEMA = {
 }
 
 
-def classify(client: anthropic.Anthropic, review: str) -> str:
-    response = client.messages.create(
+def check_label(data: object) -> str:
+    label = data.get("label") if isinstance(data, dict) else None
+    if label not in LABELS:
+        raise RuntimeError(f"예상하지 못한 응답입니다: {data!r}")
+    return label
+
+
+def classify_api(review: str) -> str:
+    api_key = os.environ.get("MY_ANTHROPHIC_API_KEY")
+    if not api_key:
+        raise RuntimeError("환경변수 MY_ANTHROPHIC_API_KEY가 없습니다.")
+    response = anthropic.Anthropic(api_key=api_key).messages.create(
         model=MODEL,
         max_tokens=4000,
         system=SYSTEM,
@@ -40,29 +55,56 @@ def classify(client: anthropic.Anthropic, review: str) -> str:
     if response.stop_reason != "end_turn":
         raise RuntimeError(f"분류하지 못했습니다 (stop_reason={response.stop_reason})")
     text = "".join(b.text for b in response.content if b.type == "text")
-    return json.loads(text)["label"]
+    return check_label(json.loads(text))
 
 
-def run(client: anthropic.Anthropic, review: str) -> bool:
+def classify_cli(review: str) -> str:
+    command = [
+        "claude", "-p",
+        "--model", MODEL,
+        "--effort", "low",
+        "--safe-mode",  # CLAUDE.md, 훅, 플러그인, MCP를 불러오지 않는다
+        "--tools", "",  # 리뷰 내용이 도구를 실행시키지 못하게 모두 끈다
+        "--no-session-persistence",
+        "--system-prompt", SYSTEM,
+        "--output-format", "json",
+        "--json-schema", json.dumps(SCHEMA, ensure_ascii=False),
+    ]
+    with tempfile.TemporaryDirectory() as cwd:
+        done = subprocess.run(
+            command, input=review, capture_output=True, encoding="utf-8", cwd=cwd, timeout=120
+        )
+    if done.returncode != 0:
+        detail = (done.stderr or done.stdout).strip()[-500:]
+        raise RuntimeError(f"claude -p 실패 (종료 코드 {done.returncode}): {detail}")
+    result = json.loads(done.stdout)
+    if result.get("is_error"):
+        raise RuntimeError(f"claude -p 오류: {result.get('result')}")
+    print(f"[claude -p 사용 모델: {', '.join(result.get('modelUsage', {}))}]", file=sys.stderr)
+    return check_label(result.get("structured_output"))
+
+
+def run(review: str) -> bool:
     try:
-        print(classify(client, review))
-        return True
-    except (anthropic.APIError, RuntimeError, ValueError) as e:
+        try:
+            label = classify_api(review)
+            print("[Anthropic API]", file=sys.stderr)
+        except (anthropic.AnthropicError, RuntimeError, ValueError) as e:
+            print(f"API 호출 실패, claude -p로 대체합니다: {e}", file=sys.stderr)
+            label = classify_cli(review)
+    except (OSError, subprocess.TimeoutExpired, RuntimeError, ValueError) as e:
         print(f"오류: {e}", file=sys.stderr)
         return False
+    print(label, flush=True)
+    return True
 
 
 def main() -> None:
-    api_key = os.environ.get("MY_ANTHROPHIC_API_KEY")
-    if not api_key:
-        sys.exit("환경변수 MY_ANTHROPHIC_API_KEY가 없습니다.")
-    client = anthropic.Anthropic(api_key=api_key)
-
     if len(sys.argv) > 1:
         review = " ".join(sys.argv[1:]).strip()
         if not review:
             sys.exit("리뷰 내용이 비어 있습니다.")
-        sys.exit(0 if run(client, review) else 1)
+        sys.exit(0 if run(review) else 1)
 
     while True:
         try:
@@ -71,7 +113,7 @@ def main() -> None:
             break
         if not review:
             break
-        run(client, review)
+        run(review)
 
 
 if __name__ == "__main__":
