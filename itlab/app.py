@@ -38,23 +38,23 @@ def setting(request: Request, name: str) -> str:
 
 
 @app.get("/", response_class=HTMLResponse)
-def page():
+async def page():
     return (HERE / "page.html").read_text(encoding="utf-8")
 
 
 @app.get("/api/health")
-def health(request: Request):
+async def health(request: Request):
     ready = bool(setting(request, "ACCESS_CODE") and setting(request, "MY_ANTHROPHIC_API_KEY"))
     return {"status": "ok", "analysis_enabled": ready}
 
 
 @app.get("/api/techniques")
-def techniques():
+async def techniques():
     return [{"id": key, **value} for key, value in core.TECHNIQUES.items()]
 
 
 @app.get("/api/cases")
-def cases():
+async def cases():
     return CASES
 
 
