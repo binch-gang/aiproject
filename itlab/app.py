@@ -4,6 +4,7 @@ import hmac
 import json
 import os
 import pathlib
+from urllib.parse import unquote
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -62,7 +63,7 @@ async def analyze(body: AnalyzeRequest, request: Request, x_access_code: str = H
     code = setting(request, "ACCESS_CODE")
     if not code:
         raise HTTPException(503, "접속 코드가 설정되지 않아 분석이 꺼져 있습니다.")
-    if not hmac.compare_digest(x_access_code.encode(), code.encode()):
+    if not hmac.compare_digest(unquote(x_access_code).encode(), code.encode()):
         raise HTTPException(401, "접속 코드가 틀립니다.")
 
     case = None
