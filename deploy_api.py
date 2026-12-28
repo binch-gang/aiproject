@@ -4,7 +4,7 @@
 2. 서비스 폴더(quizapi/ 또는 itlab/)를 Python Worker로 올린다.
 3. pages.dev 주소를 주는 Pages 프로젝트(proxy/)에 그 Worker를 연결해 배포한다.
 
-사용법: python deploy_api.py [quiz|itlab]   # 생략하면 quiz
+사용법: python deploy_api.py [quiz|itlab|modops]   # 생략하면 quiz
 환경변수: CLOUDFLARE_API_TOKEN (필수)
     MY_ANTHROPHIC_API_KEY, ACCESS_CODE: 둘 다 있으면 Worker 비밀값으로 등록(실시간 출제 켜짐).
     없으면 이미 등록된 비밀값을 유지한다.
@@ -24,8 +24,10 @@ ROOT = pathlib.Path(__file__).resolve().parent
 SERVICES = {  # 이름: (폴더, Worker·Pages 이름)
     "quiz": ("quizapi", "aiproject-quiz-api"),
     "itlab": ("itlab", "aiproject-itlab"),
+    "modops": ("modops", "aiproject-modops"),
 }
-LOCAL_ONLY = {"__init__.py", "build_bank.py", "build_cases.py", "evaluate.py"}
+KV_SERVICES = {"modops": "REPORTS"}  # 저장소(KV)를 붙일 서비스: 바인딩 이름
+LOCAL_ONLY = {"__init__.py", "build_bank.py", "build_cases.py", "build_data.py", "build_eval.py", "evaluate.py"}
 COMPATIBILITY_DATE = "2026-09-01"  # 2025-09-29 ~ 2026-09-07이면 Python 3.13
 # 최신 FastAPI는 시작할 때 난수를 만드는 OpenTelemetry를 불러와 Worker가 시작하지 못한다.
 # pydantic_core는 Workers 런타임과 맞는 버전이어야 한다(2.41.5, 2.5x는 Worker가 시작하지 못했다).
@@ -67,20 +69,35 @@ def collect_modules(build: pathlib.Path, source: pathlib.Path) -> dict[str, tupl
             add(path, path.name)
     modules["page.html"] = ((source / "page.html").read_bytes(), "text/plain")
     for path in sorted(source.glob("*.json")):
-        add(path, path.name)
+        if path.name != "evalset.json":
+            add(path, path.name)
+    for path in sorted(source.glob("prompts/*.md")):
+        modules[f"prompts/{path.name}"] = (path.read_bytes(), "text/plain")
+    for name, path in (("game.html", source / "game" / "index.html"), ("report.js", source / "report.js")):
+        if path.exists():
+            modules[name] = (path.read_bytes(), "text/plain")
     return modules
 
 
-def upload_worker(account: str, token: str, worker: str, modules: dict) -> None:
+def kv_namespace(account: str, token: str, title: str) -> str:
+    base = f"/accounts/{account}/storage/kv/namespaces"
+    for item in deploy.call("GET", f"{base}?per_page=100", token):
+        if item["title"] == title:
+            return item["id"]
+    return deploy.call("POST", base, token, {"title": title})["id"]
+
+
+def upload_worker(account: str, token: str, worker: str, modules: dict, bindings: list) -> None:
     metadata = {
         "main_module": "main.py",
         "compatibility_date": COMPATIBILITY_DATE,
         "compatibility_flags": ["python_workers"],
         "keep_bindings": ["secret_text"],
+        "bindings": list(bindings),
     }
     key, code = os.environ.get("MY_ANTHROPHIC_API_KEY"), os.environ.get("ACCESS_CODE")
     if key and code:
-        metadata["bindings"] = [
+        metadata["bindings"] += [
             {"type": "secret_text", "name": "MY_ANTHROPHIC_API_KEY", "text": key},
             {"type": "secret_text", "name": "ACCESS_CODE", "text": code},
         ]
@@ -123,7 +140,11 @@ def main() -> None:
         account = deploy.account_id(token)
         modules = collect_modules(build, ROOT / folder)
         print(f"Worker 업로드: 모듈 {len(modules)}개")
-        upload_worker(account, token, name, modules)
+        bindings = []
+        if service in KV_SERVICES:
+            space = kv_namespace(account, token, name)
+            bindings.append({"type": "kv_namespace", "name": KV_SERVICES[service], "namespace_id": space})
+        upload_worker(account, token, name, modules, bindings)
         bind_pages(account, token, name)
         result = deploy.deploy(ROOT / "proxy", name, token)
     except (deploy.ApiError, OSError, subprocess.CalledProcessError) as e:

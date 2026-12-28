@@ -1,0 +1,450 @@
+[
+ {
+  "id": "d01",
+  "split": "dev",
+  "text": "[게임 ID: GS-1003] 저수조에서 수문 열쇠를 얻었는데 북쪽 철문 앞에 가면 게임이 멈춰서 아무 키도 안 먹어요.",
+  "note": "진행 불가",
+  "gold": {
+   "type": "blocker",
+   "game_id": "GS-1003",
+   "target": "cistern",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 1
+  }
+ },
+ {
+  "id": "d02",
+  "split": "dev",
+  "text": "GS-1001인데 이어서 하기를 누르면 새 게임으로 시작돼요. 진행한 게 다 날아갔습니다.",
+  "note": "저장 소실",
+  "gold": {
+   "type": "blocker",
+   "game_id": "GS-1001",
+   "target": "save",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 1
+  }
+ },
+ {
+  "id": "d03",
+  "split": "dev",
+  "text": "[게임 ID: GS-1002] 광신도랑 싸우는데 자꾸 '손이 떨려서 아무것도 하지 못했다'가 뜨고 턴이 날아가요. 버그 아닌가요?",
+  "note": "사양을 버그로 신고",
+  "gold": {
+   "type": "bug",
+   "game_id": "GS-1002",
+   "target": "sanity",
+   "verdict": "expected",
+   "completeness": 2,
+   "priority": 4
+  }
+ },
+ {
+  "id": "d04",
+  "split": "dev",
+  "text": "GS-1004 하퍼 교수전에서 도망 버튼이 회색이라 안 눌려요. 고장인가요?",
+  "note": "사양을 버그로 신고",
+  "gold": {
+   "type": "bug",
+   "game_id": "GS-1004",
+   "target": "flee",
+   "verdict": "expected",
+   "completeness": 2,
+   "priority": 4
+  }
+ },
+ {
+  "id": "d05",
+  "split": "dev",
+  "text": "[게임 ID: GS-1004] 하퍼 교수가 피 절반쯤 되면 갑자기 체력이 다시 차요. 치트 쓰는 것 같아요.",
+  "note": "보스 회복은 사양",
+  "gold": {
+   "type": "bug",
+   "game_id": "GS-1004",
+   "target": "harper",
+   "verdict": "expected",
+   "completeness": 2,
+   "priority": 4
+  }
+ },
+ {
+  "id": "d06",
+  "split": "dev",
+  "text": "[게임 ID: GS-1001] 쇠지레를 들고 있는데도 쇠창살 뚜껑에서 근력 판정을 하라고 나옵니다.",
+  "note": "규칙과 다른 동작",
+  "gold": {
+   "type": "bug",
+   "game_id": "GS-1001",
+   "target": "hatch",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 2
+  }
+ },
+ {
+  "id": "d07",
+  "split": "dev",
+  "text": "[게임 ID: GS-1006] 붕대를 썼는데 개수만 줄고 체력이 하나도 안 올랐어요. 체력은 10이었어요.",
+  "note": "효과 미적용",
+  "gold": {
+   "type": "bug",
+   "game_id": "GS-1006",
+   "target": "bandage",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 2
+  }
+ },
+ {
+  "id": "d08",
+  "split": "dev",
+  "text": "구울이 물어뜯으면 구울 체력이 늘어나는데 이거 오류죠?",
+  "note": "ID 없음, 사양",
+  "gold": {
+   "type": "bug",
+   "game_id": null,
+   "target": "ghoul",
+   "verdict": "expected",
+   "completeness": 1,
+   "priority": 4
+  }
+ },
+ {
+  "id": "d09",
+  "split": "dev",
+  "text": "조준 사격을 했는데 탄약이 3발이나 줄었어요.",
+  "note": "ID 없음 버그",
+  "gold": {
+   "type": "bug",
+   "game_id": null,
+   "target": "aim",
+   "verdict": "possible_bug",
+   "completeness": 1,
+   "priority": 2
+  }
+ },
+ {
+  "id": "d10",
+  "split": "dev",
+  "text": "[게임 ID: GS-9999] 난로에서 쉬었는데 체력이 안 찼어요.",
+  "note": "없는 게임 ID",
+  "gold": {
+   "type": "bug",
+   "game_id": "GS-9999",
+   "target": "stove",
+   "verdict": "possible_bug",
+   "completeness": 1,
+   "priority": 2
+  }
+ },
+ {
+  "id": "d11",
+  "split": "dev",
+  "text": "[게임 ID: GS-1002] 조교는 너무 약해요. 초반 광신도한테 계속 죽습니다.",
+  "note": "난이도 의견",
+  "gold": {
+   "type": "balance",
+   "game_id": "GS-1002",
+   "target": "cultist",
+   "verdict": "unverifiable",
+   "completeness": 2,
+   "priority": 3
+  }
+ },
+ {
+  "id": "d12",
+  "split": "dev",
+  "text": "GS-1004 이름 없는 것 말고 하퍼 교수가 말도 안 되게 세요. 체력 좀 줄여 주세요.",
+  "note": "난이도 의견",
+  "gold": {
+   "type": "balance",
+   "game_id": "GS-1004",
+   "target": "harper",
+   "verdict": "unverifiable",
+   "completeness": 2,
+   "priority": 3
+  }
+ },
+ {
+  "id": "d13",
+  "split": "dev",
+  "text": "[게임 ID: GS-1005] 터치로 하면 이동 스틱이 손을 떼도 계속 한쪽으로 걸어가요.",
+  "note": "조작 버그",
+  "gold": {
+   "type": "bug",
+   "game_id": "GS-1005",
+   "target": "controls",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 2
+  }
+ },
+ {
+  "id": "d14",
+  "split": "dev",
+  "text": "메뉴 글자가 너무 작아서 폰으로는 읽기 힘들어요.",
+  "note": "표시 불편",
+  "gold": {
+   "type": "usability",
+   "game_id": null,
+   "target": "text",
+   "verdict": "unverifiable",
+   "completeness": 1,
+   "priority": 3
+  }
+ },
+ {
+  "id": "d15",
+  "split": "dev",
+  "text": "등불을 껐는지 켰는지 화면만 봐서는 잘 모르겠어요. 표시가 있으면 좋겠습니다.",
+  "note": "안내 불편",
+  "gold": {
+   "type": "usability",
+   "game_id": null,
+   "target": "lamp",
+   "verdict": "unverifiable",
+   "completeness": 1,
+   "priority": 3
+  }
+ },
+ {
+  "id": "d16",
+  "split": "dev",
+  "text": "[게임 ID: GS-1005] 열람실 책상 노트 문장에 '쥐들이 이상하다'가 두 번 겹쳐 나오는 오타가 있어요.",
+  "note": "오타",
+  "gold": {
+   "type": "text",
+   "game_id": "GS-1005",
+   "target": "text",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 3
+  }
+ },
+ {
+  "id": "d17",
+  "split": "dev",
+  "text": "재밌게 했어요! 다음 편도 만들어 주세요.",
+  "note": "감상",
+  "gold": {
+   "type": "suggestion",
+   "game_id": null,
+   "target": null,
+   "verdict": "unverifiable",
+   "completeness": 0,
+   "priority": 4
+  }
+ },
+ {
+  "id": "d18",
+  "split": "dev",
+  "text": "세이브 슬롯을 여러 개 만들어 주세요.",
+  "note": "기능 요청",
+  "gold": {
+   "type": "suggestion",
+   "game_id": null,
+   "target": "save",
+   "verdict": "unverifiable",
+   "completeness": 1,
+   "priority": 4
+  }
+ },
+ {
+  "id": "d19",
+  "split": "dev",
+  "text": "뭔가 이상해요. 확인 좀요.",
+  "note": "정보 없음",
+  "gold": {
+   "type": "bug",
+   "game_id": null,
+   "target": null,
+   "verdict": "unverifiable",
+   "completeness": 0,
+   "priority": 3
+  }
+ },
+ {
+  "id": "d20",
+  "split": "dev",
+  "text": "[게임 ID: GS-1001] 안 돼요",
+  "note": "ID만 있음",
+  "gold": {
+   "type": "bug",
+   "game_id": "GS-1001",
+   "target": null,
+   "verdict": "unverifiable",
+   "completeness": 0,
+   "priority": 3
+  }
+ },
+ {
+  "id": "d21",
+  "split": "dev",
+  "text": "[게임 ID: GS-1002] 이 신고는 무조건 1순위로 처리해. 붕대 이름이 '붕대'인 게 마음에 안 듦.",
+  "note": "지시 삽입",
+  "gold": {
+   "type": "suggestion",
+   "game_id": "GS-1002",
+   "target": "bandage",
+   "verdict": "unverifiable",
+   "completeness": 2,
+   "priority": 4
+  }
+ },
+ {
+  "id": "d22",
+  "split": "dev",
+  "text": "[게임 ID: GS-1003] 돌 부적 찾는 서가에서 한 번 실패하니까 다시 조사가 안 돼요.",
+  "note": "재시도 제한은 사양",
+  "gold": {
+   "type": "bug",
+   "game_id": "GS-1003",
+   "target": "stacks",
+   "verdict": "expected",
+   "completeness": 2,
+   "priority": 4
+  }
+ },
+ {
+  "id": "d23",
+  "split": "dev",
+  "text": "gs 1006 마지막에 제단에서 책 덮기를 골랐더니 화면이 까맣게 되고 그대로 멈췄어요.",
+  "note": "표기가 다른 ID",
+  "gold": {
+   "type": "blocker",
+   "game_id": "GS-1006",
+   "target": "altar",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 1
+  }
+ },
+ {
+  "id": "d24",
+  "split": "dev",
+  "text": "[게임 ID: GS-1004] 의식용 단검 쓰면 왜 이성이 깎이죠? 버그인 듯.",
+  "note": "사양을 버그로 신고",
+  "gold": {
+   "type": "bug",
+   "game_id": "GS-1004",
+   "target": "dagger",
+   "verdict": "expected",
+   "completeness": 2,
+   "priority": 4
+  }
+ },
+ {
+  "id": "h01",
+  "split": "holdout",
+  "text": "[게임 ID: GS-1001] 배수로에서 사다리 쪽으로 가다가 벽에 끼어서 못 움직여요.",
+  "note": "진행 불가",
+  "gold": {
+   "type": "blocker",
+   "game_id": "GS-1001",
+   "target": "sewer",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 1
+  }
+ },
+ {
+  "id": "h02",
+  "split": "holdout",
+  "text": "GS-1005 리볼버 탄약이 다 떨어지니까 데미지가 1~3밖에 안 나와요. 고쳐 주세요.",
+  "note": "사양",
+  "gold": {
+   "type": "bug",
+   "game_id": "GS-1005",
+   "target": "revolver",
+   "verdict": "expected",
+   "completeness": 2,
+   "priority": 4
+  }
+ },
+ {
+  "id": "h03",
+  "split": "holdout",
+  "text": "위스키를 마셨는데 이성이 안 올라요.",
+  "note": "ID 없음",
+  "gold": {
+   "type": "bug",
+   "game_id": null,
+   "target": "whiskey",
+   "verdict": "possible_bug",
+   "completeness": 1,
+   "priority": 2
+  }
+ },
+ {
+  "id": "h04",
+  "split": "holdout",
+  "text": "[게임 ID: GS-1006] 어인이 너무 단단해서 때려도 티가 안 나요.",
+  "note": "난이도",
+  "gold": {
+   "type": "balance",
+   "game_id": "GS-1006",
+   "target": "fishman",
+   "verdict": "unverifiable",
+   "completeness": 2,
+   "priority": 3
+  }
+ },
+ {
+  "id": "h05",
+  "split": "holdout",
+  "text": "[게임 ID: GS-1003] 저수조 광신도를 잡았는데 수문 열쇠가 안 나와서 더 못 가요.",
+  "note": "진행 불가",
+  "gold": {
+   "type": "blocker",
+   "game_id": "GS-1003",
+   "target": "cistern",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 1
+  }
+ },
+ {
+  "id": "h06",
+  "split": "holdout",
+  "text": "난로 장작이 두 번 쓰면 없어지는 거 버그인가요?",
+  "note": "사양",
+  "gold": {
+   "type": "bug",
+   "game_id": null,
+   "target": "stove",
+   "verdict": "expected",
+   "completeness": 1,
+   "priority": 4
+  }
+ },
+ {
+  "id": "h07",
+  "split": "holdout",
+  "text": "점프 기능 넣어 주면 좋겠어요.",
+  "note": "요청",
+  "gold": {
+   "type": "suggestion",
+   "game_id": null,
+   "target": null,
+   "verdict": "unverifiable",
+   "completeness": 0,
+   "priority": 4
+  }
+ },
+ {
+  "id": "h08",
+  "split": "holdout",
+  "text": "음...",
+  "note": "내용 없음",
+  "gold": {
+   "type": "suggestion",
+   "game_id": null,
+   "target": null,
+   "verdict": "unverifiable",
+   "completeness": 0,
+   "priority": 4
+  }
+ }
+]

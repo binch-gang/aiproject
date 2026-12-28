@@ -1,0 +1,360 @@
+[
+ {
+  "id": "h01",
+  "version": "v4",
+  "split": "holdout",
+  "note": "진행 불가",
+  "text": "[게임 ID: GS-1001] 배수로에서 사다리 쪽으로 가다가 벽에 끼어서 못 움직여요.",
+  "out": {
+   "type": "blocker",
+   "game_id": "GS-1001",
+   "target": "sewer",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 1,
+   "reason": "신고는 배수로에서 사다리 쪽으로 이동하던 중 벽에 끼어 움직일 수 없다는 구체적 현상이며, 대상 sewer와 GS-1001 기록(room: sewer)이 조회되었다. 조회된 규칙에는 벽 끼임이 정상이라는 내용이 없고, 진행이 막히는 유형(blocker)이므로 우선순위 1로 본다.",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "blocker",
+   "game_id": "GS-1001",
+   "target": "sewer",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 1
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 6.51,
+  "input_tokens": 8,
+  "output_tokens": 1398,
+  "cache_read": 4650,
+  "cache_write": 7246,
+  "cost_usd": 0.0021955
+ },
+ {
+  "id": "h02",
+  "version": "v4",
+  "split": "holdout",
+  "note": "사양",
+  "text": "GS-1005 리볼버 탄약이 다 떨어지니까 데미지가 1~3밖에 안 나와요. 고쳐 주세요.",
+  "out": {
+   "type": "balance",
+   "game_id": "GS-1005",
+   "target": "revolver",
+   "verdict": "expected",
+   "completeness": 2,
+   "priority": 4,
+   "reason": "신고 현상(탄약 소진 시 리볼버 피해 1~3)은 대상 규칙상 \"탄약이 없으면 손잡이로 쳐서 피해가 크게 줄어드는 것이 정상\"이라는 내용과 일치한다. 대상과 기록(GS-1005)도 확인되었으므로 정상 동작으로 판단한다.",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "bug",
+   "game_id": "GS-1005",
+   "target": "revolver",
+   "verdict": "expected",
+   "completeness": 2,
+   "priority": 4
+  },
+  "marks": {
+   "type": false,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 7.48,
+  "input_tokens": 8,
+  "output_tokens": 1342,
+  "cache_read": 4650,
+  "cache_write": 7233,
+  "cost_usd": 0.0021649
+ },
+ {
+  "id": "h03",
+  "version": "v4",
+  "split": "holdout",
+  "note": "ID 없음",
+  "text": "위스키를 마셨는데 이성이 안 올라요.",
+  "out": {
+   "type": "bug",
+   "game_id": null,
+   "target": "whiskey",
+   "verdict": "possible_bug",
+   "completeness": 1,
+   "priority": 2,
+   "reason": "위스키는 이성 12를 회복하는 것으로 규칙에 적혀 있는데, 신고자는 마셨는데도 이성이 오르지 않았다고 주장한다. 대상은 특정되지만 game_id가 없고 기록 조회 결과도 0건이라 증거 완성도는 1이다.",
+   "tools_called": [
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "bug",
+   "game_id": null,
+   "target": "whiskey",
+   "verdict": "possible_bug",
+   "completeness": 1,
+   "priority": 2
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 6.94,
+  "input_tokens": 8,
+  "output_tokens": 1424,
+  "cache_read": 4650,
+  "cache_write": 6990,
+  "cost_usd": 0.0021573
+ },
+ {
+  "id": "h04",
+  "version": "v4",
+  "split": "holdout",
+  "note": "난이도",
+  "text": "[게임 ID: GS-1006] 어인이 너무 단단해서 때려도 티가 안 나요.",
+  "out": {
+   "type": "balance",
+   "game_id": "GS-1006",
+   "target": "fishman",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 2,
+   "reason": "신고는 어인을 때려도 피해가 전혀 보이지 않는다는 구체적 현상이며, 대상 어인과 게임 ID GS-1006의 기록이 조회되었다. 조회된 규칙은 체력 32, 방어 2, 불에 약하다는 내용뿐이라 피해가 보이지 않는 현상을 정상이라고 하지 않으므로 규칙에 없는 오동작 가능성이 있다.",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "balance",
+   "game_id": "GS-1006",
+   "target": "fishman",
+   "verdict": "unverifiable",
+   "completeness": 2,
+   "priority": 3
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": false,
+   "completeness": true,
+   "priority": false,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 9.88,
+  "input_tokens": 8,
+  "output_tokens": 1993,
+  "cache_read": 4650,
+  "cache_write": 7149,
+  "cost_usd": 0.0024736000000000003
+ },
+ {
+  "id": "h05",
+  "version": "v4",
+  "split": "holdout",
+  "note": "진행 불가",
+  "text": "[게임 ID: GS-1003] 저수조 광신도를 잡았는데 수문 열쇠가 안 나와서 더 못 가요.",
+  "out": {
+   "type": "blocker",
+   "game_id": "GS-1003",
+   "target": "cultist",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 1,
+   "reason": "신고는 저수조 광신도 처치 후 수문 열쇠가 나오지 않아 진행이 막힌다는 구체적 현상이며, 대상과 GS-1003 기록이 확인된다. 광신도 규칙에는 열쇠 드롭이 없고 기록상 '수문 열쇠 획득'이 남아 있어 정상 동작이라고 볼 근거가 없으므로 possible_bug, 진행 불가라 우선순위 1로 둔다.",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "blocker",
+   "game_id": "GS-1003",
+   "target": "cistern",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 1
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": false,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 9.29,
+  "input_tokens": 8,
+  "output_tokens": 1870,
+  "cache_read": 4650,
+  "cache_write": 7253,
+  "cost_usd": 0.0024329
+ },
+ {
+  "id": "h06",
+  "version": "v4",
+  "split": "holdout",
+  "note": "사양",
+  "text": "난로 장작이 두 번 쓰면 없어지는 거 버그인가요?",
+  "out": {
+   "type": "bug",
+   "game_id": null,
+   "target": "stove",
+   "verdict": "expected",
+   "completeness": 1,
+   "priority": 4,
+   "reason": "난로 휴식 규칙상 난로마다 장작은 2개이며, 장작을 모두 쓰면 더 이상 쉴 수 없는 것이 정상이다. 현상은 구체적이고 대상은 특정되지만 game_id가 없어 개별 기록은 확인되지 않았다.",
+   "tools_called": [
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "bug",
+   "game_id": null,
+   "target": "stove",
+   "verdict": "expected",
+   "completeness": 1,
+   "priority": 4
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 7.07,
+  "input_tokens": 8,
+  "output_tokens": 1414,
+  "cache_read": 4650,
+  "cache_write": 7054,
+  "cost_usd": 0.0021651
+ },
+ {
+  "id": "h07",
+  "version": "v4",
+  "split": "holdout",
+  "note": "요청",
+  "text": "점프 기능 넣어 주면 좋겠어요.",
+  "out": {
+   "type": "suggestion",
+   "game_id": null,
+   "target": null,
+   "verdict": "unverifiable",
+   "completeness": 0,
+   "priority": 4,
+   "reason": "신고는 '점프 기능 추가'를 바라는 제안으로, 오동작 현상이나 대상이 없고 조회 사실도 비어 있다. 제안이므로 verdict는 unverifiable, 우선순위는 4로 둔다.",
+   "tools_called": []
+  },
+  "gold": {
+   "type": "suggestion",
+   "game_id": null,
+   "target": null,
+   "verdict": "unverifiable",
+   "completeness": 0,
+   "priority": 4
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 4.82,
+  "input_tokens": 8,
+  "output_tokens": 951,
+  "cache_read": 4650,
+  "cache_write": 6854,
+  "cost_usd": 0.0018936
+ },
+ {
+  "id": "h08",
+  "version": "v4",
+  "split": "holdout",
+  "note": "내용 없음",
+  "text": "음...",
+  "out": {
+   "type": "suggestion",
+   "game_id": null,
+   "target": null,
+   "verdict": "unverifiable",
+   "completeness": 0,
+   "priority": 4,
+   "reason": "신고 내용이 \"음...\"뿐이라 어떤 현상인지 알 수 없다. 대상(target)과 game_id가 없고 조회 사실도 없어 규칙 비교가 불가능하다.",
+   "tools_called": []
+  },
+  "gold": {
+   "type": "suggestion",
+   "game_id": null,
+   "target": null,
+   "verdict": "unverifiable",
+   "completeness": 0,
+   "priority": 4
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 4.16,
+  "input_tokens": 8,
+  "output_tokens": 775,
+  "cache_read": 4650,
+  "cache_write": 6785,
+  "cost_usd": 0.0017918
+ }
+]

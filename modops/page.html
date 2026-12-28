@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>금서고의 밤 신고 검토</title>
+<style>
+:root{--bg:#f4f2ec;--card:#fff;--ink:#14181f;--sub:#5f6470;--line:#ddd8cb;--accent:#6b4f12;--claim:#fdf3d8;--fact:#e4f1ea;--p1:#b3261e;--p2:#b4590f;--p3:#1d63b8;--p4:#6b7280;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1016;--card:#171b23;--ink:#efe6ca;--sub:#a49c87;--line:#2e333d;--accent:#f2c45c;--claim:#322a14;--fact:#17302a;--p1:#ff8a80;--p2:#ffab6b;--p3:#8ab8ff;--p4:#a0a6b0}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+main{max-width:960px;margin:0 auto;padding:20px 16px 48px}h1{font-size:22px;margin:0}p{margin:4px 0}a{color:var(--accent)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}input,button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 12px}
+button{cursor:pointer}button:disabled{opacity:.5}
+.card{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c,var(--line));border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pill{border:1px solid currentColor;border-radius:999px;padding:0 10px;font-size:13px;font-weight:700;color:var(--c,var(--sub))}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:10px;margin-top:10px}
+.claim,.fact{border-radius:8px;padding:10px 12px;min-width:0;overflow-wrap:anywhere}.claim{background:var(--claim)}.fact{background:var(--fact)}
+h3{margin:0 0 4px;font-size:13px}.sub{color:var(--sub);font-size:13px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:var(--bg);padding:8px;border-radius:6px}
+summary{cursor:pointer;color:var(--accent);font-size:13px}.error{color:var(--p1)}
+</style>
+</head>
+<body>
+<main>
+<h1>금서고의 밤 신고 검토</h1>
+<p class="sub">급한 신고가 위에 옵니다. 노란 칸은 유저의 주장, 초록 칸은 DB와 게임 규칙에서 조회한 사실입니다. <a href="/game" target="_blank" rel="noopener">게임 열기</a></p>
+<form class="bar" id="login"><input id="code" type="password" placeholder="접속 코드" aria-label="접속 코드" autocomplete="off"><button>접수함 열기</button><button type="button" id="all" disabled>미분석 전부 분석</button><select id="filter" aria-label="상태"><option value="open">처리 전</option><option value="all">전체</option></select></form>
+<p id="msg" role="status"></p>
+<div id="list"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const el=(tag,cls,...kids)=>{const n=document.createElement(tag);if(cls)n.className=cls;n.append(...kids.filter(k=>k!=null));return n};
+const TYPE={blocker:"진행 불가",bug:"버그",balance:"난이도",usability:"불편",text:"문장 오류",suggestion:"제안·기타"};
+const VERDICT={expected:"정상 동작(게임 규칙)",possible_bug:"버그 가능성",unverifiable:"확인 불가"};
+const STATUS={new:"신규",reviewing:"검토 중",done:"처리 완료"};
+let reports=[],names={};
+async function api(path,method="GET",body){
+  const res=await fetch(path,{method,headers:{"x-access-code":encodeURIComponent($("code").value),...(body?{"content-type":"application/json"}:{})},body:body&&JSON.stringify(body)});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(typeof data.detail==="string"?data.detail:`요청 실패 (${res.status})`);
+  return data;
+}
+function facts(a){
+  const box=el("div","fact",el("h3","","조회 사실"));
+  const f=a.facts||{};
+  if(f.record)box.append(el("p","",f.record.found?`기록: ${f.record.class} Lv ${f.record.level}, 체력 ${f.record.hp}, 이성 ${f.record.san}, 위치 ${names[f.record.room]||f.record.room}`:"기록: 해당 게임 ID 없음"),f.record.found?el("p","sub",(f.record.events||[]).join(" · ")):null);
+  else box.append(el("p","","기록: 조회하지 않음 (게임 ID 없음)"));
+  if(f.history)box.append(el("p","",`과거 신고: ${f.history.count}건`),el("p","sub",(f.history.examples||[]).join(" · ")));
+  if(f.rules&&f.rules.found)box.append(el("p","",`게임 규칙(${f.rules.name}): ${f.rules.rules}`));
+  return box;
+}
+function card(r){
+  const a=r.analysis,c=el("article","card");
+  if(a)c.style.setProperty("--c",`var(--p${a.priority})`);
+  const head=el("div","head",a?el("span","pill",`우선순위 ${a.priority}${a.boosted?" ↑반복":""}`):el("span","pill","미분석"),a?el("strong","",TYPE[a.type]):null,a?el("span","sub",`증거 완성도 ${a.completeness}/2 · ${VERDICT[a.verdict]}`):null,el("span","sub",new Date(r.created*1000).toLocaleString("ko-KR")));
+  const claim=el("div","claim",el("h3","","신고 내용 (유저 주장)"),el("p","",r.text),el("p","sub",`게임 ID: ${(a&&a.game_id)||r.game_id||"없음"}`+(a?` · 대상: ${names[a.target]||"특정 안 됨"}`:"")),a&&a.summary?el("p","sub",`요약: ${a.summary}`):null);
+  c.append(head,el("div","cols",claim,a?facts(a):null));
+  if(a){c.append(el("p","",`판단 이유: ${a.reason}`));
+    const d=el("details","",el("summary","",`처리 과정 (LLM 호출 ${a.calls.length}회, 호출 함수: ${a.tools_called.join(", ")||"없음"})`));
+    for(const x of a.calls)d.append(el("p","sub",`${x.step} · ${x.via} · ${x.seconds}초 · $${x.cost_usd.toFixed(6)}`),el("pre","",JSON.stringify(x.output,null,1)));
+    c.append(d);}
+  const run=el("button","",a?"다시 분석":"분석");run.onclick=()=>analyze(r.id,run);
+  const sel=el("select");sel.setAttribute("aria-label","처리 상태");for(const[k,v]of Object.entries(STATUS))sel.add(new Option(v,k));sel.value=r.status;
+  sel.onchange=async()=>{try{await api(`/api/reports/${r.id}/status`,"POST",{status:sel.value});await load()}catch(e){fail(e)}};
+  c.append(el("div","bar",run,sel));
+  return c;
+}
+function draw(){
+  const shown=reports.filter(r=>$("filter").value==="all"||r.status!=="done");
+  $("list").replaceChildren(...shown.map(card));
+  $("msg").textContent=`신고 ${reports.length}건 중 ${shown.length}건 표시`;$("msg").className="sub";
+}
+function fail(e){$("msg").textContent=e.message;$("msg").className="error"}
+async function load(){reports=await api("/api/reports");$("all").disabled=!reports.some(r=>!r.analysis);draw()}
+async function analyze(id,button){
+  button.disabled=true;button.textContent="분석 중…";
+  try{await api(`/api/reports/${id}/analyze`,"POST");await load()}catch(e){button.disabled=false;button.textContent="분석";fail(e)}
+}
+$("login").onsubmit=async e=>{e.preventDefault();try{names=await(await fetch("/api/catalog")).json();await load()}catch(err){$("list").replaceChildren();fail(err)}};
+$("filter").onchange=draw;
+$("all").onclick=async()=>{const todo=reports.filter(r=>!r.analysis);$("all").disabled=true;
+  for(let i=0;i<todo.length;i++){$("msg").textContent=`분석 중 ${i+1}/${todo.length}`;try{await api(`/api/reports/${todo[i].id}/analyze`,"POST")}catch(e){fail(e);return}}
+  await load()};
+</script>
+</body>
+</html>
