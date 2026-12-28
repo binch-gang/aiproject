@@ -1,0 +1,129 @@
+"""FastAPI 퀴즈 서비스를 Cloudflare API로 배포한다. wrangler는 쓰지 않는다.
+
+1. PyPI에서 FastAPI와 Workers용 패키지를 받는다.
+2. quizapi/를 Python Worker로 올린다.
+3. pages.dev 주소를 주는 Pages 프로젝트(proxy/)에 그 Worker를 연결해 배포한다.
+
+사용법: python deploy_api.py
+환경변수: CLOUDFLARE_API_TOKEN (필수)
+    MY_ANTHROPHIC_API_KEY, ACCESS_CODE: 둘 다 있으면 Worker 비밀값으로 등록(실시간 출제 켜짐).
+    없으면 이미 등록된 비밀값을 유지한다.
+"""
+
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+
+import deploy
+
+ROOT = pathlib.Path(__file__).resolve().parent
+WORKER = "aiproject-quiz-api"
+PAGES = "aiproject-quiz-api"
+COMPATIBILITY_DATE = "2026-09-01"  # 2025-09-29 ~ 2026-09-07이면 Python 3.13
+# 최신 FastAPI는 시작할 때 난수를 만드는 OpenTelemetry를 불러와 Worker가 시작하지 못한다.
+# pydantic_core는 Workers 런타임과 맞는 버전이어야 한다(2.41.5, 2.5x는 Worker가 시작하지 못했다).
+PACKAGES = ["fastapi==0.128.0", "pydantic==2.10.6"]
+PYODIDE_INDEX = "https://index.pyodide.org/0.28.3"  # pydantic_core의 Workers용 빌드
+SDK = "workers-runtime-sdk==1.9.7"
+
+
+def pip_install(target: pathlib.Path, *args: str) -> None:
+    subprocess.run(
+        ["uv", "tool", "run", "pip", "install", "-q", "--disable-pip-version-check",
+         "--target", str(target), "--only-binary=:all:", "--python-version", "3.13", *args],
+        check=True,
+    )
+
+
+def collect_modules(build: pathlib.Path) -> dict[str, tuple[bytes, str]]:
+    vendor = build / "vendor"
+    pip_install(vendor, "--implementation", "cp", "--abi", "cp313",
+                "--platform", "pyodide_2025_0_wasm32", "--platform", "any",
+                "--extra-index-url", PYODIDE_INDEX, *PACKAGES)
+    sdk = build / "sdk"
+    pip_install(sdk, "--no-deps", SDK)
+
+    modules = {}
+
+    def add(path: pathlib.Path, name: str) -> None:
+        kind = "text/x-python" if path.suffix == ".py" else "application/octet-stream"
+        modules[name] = (path.read_bytes(), kind)
+
+    for base, root in ((vendor, vendor), (sdk, sdk / "workers")):
+        for path in sorted(root.rglob("*")):
+            relative = path.relative_to(base)
+            if not path.is_file() or path.suffix in (".pyc", ".pyi") or relative.parts[0] == "bin":
+                continue
+            add(path, f"python_modules/{relative.as_posix()}")
+    for path in sorted((ROOT / "quizapi").glob("*.py")):
+        if path.name != "__init__.py":
+            add(path, path.name)
+    modules["page.html"] = ((ROOT / "quizapi" / "page.html").read_bytes(), "text/plain")
+    modules["quizzes.json"] = ((ROOT / "quizweb" / "public" / "quizzes.json").read_bytes(), "application/octet-stream")
+    return modules
+
+
+def upload_worker(account: str, token: str, modules: dict) -> None:
+    metadata = {
+        "main_module": "main.py",
+        "compatibility_date": COMPATIBILITY_DATE,
+        "compatibility_flags": ["python_workers"],
+        "keep_bindings": ["secret_text"],
+    }
+    key, code = os.environ.get("MY_ANTHROPHIC_API_KEY"), os.environ.get("ACCESS_CODE")
+    if key and code:
+        metadata["bindings"] = [
+            {"type": "secret_text", "name": "MY_ANTHROPHIC_API_KEY", "text": key},
+            {"type": "secret_text", "name": "ACCESS_CODE", "text": code},
+        ]
+    boundary = "----quizapi" + os.urandom(12).hex()
+    parts = [("metadata", None, json.dumps(metadata).encode(), "application/json")]
+    parts += [(name, name, content, kind) for name, (content, kind) in modules.items()]
+    body = b""
+    for name, filename, content, kind in parts:
+        disposition = f'form-data; name="{name}"' + (f'; filename="{filename}"' if filename else "")
+        body += f"--{boundary}\r\nContent-Disposition: {disposition}\r\nContent-Type: {kind}\r\n\r\n".encode()
+        body += content + b"\r\n"
+    body += f"--{boundary}--\r\n".encode()
+    deploy.call("PUT", f"/accounts/{account}/workers/scripts/{WORKER}", token, body,
+                f"multipart/form-data; boundary={boundary}")
+
+
+def bind_pages(account: str, token: str) -> None:
+    project = f"/accounts/{account}/pages/projects"
+    try:
+        deploy.call("GET", f"{project}/{PAGES}", token)
+    except deploy.ApiError as e:
+        if e.status != 404:
+            raise
+        deploy.call("POST", project, token, {"name": PAGES, "production_branch": deploy.BRANCH})
+    config = {"compatibility_date": COMPATIBILITY_DATE,
+              "services": {"API": {"service": WORKER, "environment": "production"}}}
+    deploy.call("PATCH", f"{project}/{PAGES}", token, {"deployment_configs": {"production": config}})
+
+
+def main() -> None:
+    token = os.environ.get("CLOUDFLARE_API_TOKEN")
+    if not token:
+        sys.exit("환경변수 CLOUDFLARE_API_TOKEN이 없습니다.")
+    build = pathlib.Path(tempfile.mkdtemp())
+    try:
+        account = deploy.account_id(token)
+        modules = collect_modules(build)
+        print(f"Worker 업로드: 모듈 {len(modules)}개")
+        upload_worker(account, token, modules)
+        bind_pages(account, token)
+        result = deploy.deploy(ROOT / "proxy", PAGES, token)
+    except (deploy.ApiError, OSError, subprocess.CalledProcessError) as e:
+        sys.exit(f"배포 실패: {e}")
+    finally:
+        shutil.rmtree(build, ignore_errors=True)
+    print(f"배포 완료: {result['site']}")
+
+
+if __name__ == "__main__":
+    main()
