@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시험 대비 퀴즈</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 0 auto; padding: 16px; line-height: 1.6; }
+  button, input, textarea, select { font: inherit; padding: 8px; }
+  input, textarea { width: 100%; box-sizing: border-box; margin-bottom: 8px; }
+  #sets button { margin: 0 8px 8px 0; }
+  fieldset { margin: 16px 0; border: 1px solid #ccc; border-radius: 8px; }
+  .q { white-space: pre-wrap; font-weight: 600; }
+  label { display: block; white-space: pre-wrap; }
+  .right { color: #0a7a2f; } .wrong { color: #b3261e; }
+</style>
+</head>
+<body>
+<h1>시험 대비 퀴즈</h1>
+<h2>준비된 문제집</h2>
+<div id="sets">불러오는 중…</div>
+<details>
+  <summary>새 주제로 출제하기 (접속 코드 필요)</summary>
+  <form id="gen">
+    <input id="topic" placeholder="주제 (예: 한국사 조선 전기)" maxlength="200">
+    <textarea id="material" rows="5" placeholder="학습 자료 (선택)" maxlength="8000"></textarea>
+    <label>문제 수 <select id="count"><option>3</option><option selected>5</option><option>10</option></select></label>
+    <input id="code" type="password" placeholder="접속 코드" autocomplete="off">
+    <button>문제 만들기</button>
+  </form>
+</details>
+<p id="status" role="status"></p>
+<form id="quiz"></form>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, cls) => {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+};
+function shuffle(q) {
+  const order = q.choices.map((text, i) => ({ text, right: i === q.answer_index }));
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return { ...q, choices: order.map((o) => o.text), answer_index: order.findIndex((o) => o.right) };
+}
+function show(questions) {
+  const items = questions.map(shuffle);
+  const form = $("quiz");
+  form.replaceChildren();
+  $("status").textContent = "";
+  items.forEach((q, n) => {
+    const box = el("fieldset");
+    box.append(el("div", `${n + 1}. ${q.question}`, "q"));
+    q.choices.forEach((choice, i) => {
+      const label = el("label");
+      const input = el("input");
+      input.type = "radio";
+      input.name = `q${n}`;
+      input.value = i;
+      input.required = true;
+      input.style.width = "auto";
+      label.append(input, ` ${i + 1}) ${choice}`);
+      box.append(label);
+    });
+    box.append(el("p"));
+    form.append(box);
+  });
+  const submit = el("button", "채점하기");
+  const total = el("h2");
+  form.append(submit, total);
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    let score = 0;
+    items.forEach((q, n) => {
+      const picked = Number(form.elements[`q${n}`].value);
+      const right = picked === q.answer_index;
+      score += right;
+      const result = form.children[n].lastChild;
+      result.className = right ? "right" : "wrong";
+      result.textContent = `${right ? "정답" : `오답 (정답 ${q.answer_index + 1}번)`} · ${q.explanation}`;
+    });
+    total.textContent = `점수: ${score}/${items.length}`;
+    submit.disabled = true;
+  };
+}
+fetch("quizzes.json")
+  .then((r) => r.json())
+  .then((sets) => {
+    $("sets").replaceChildren(...sets.map((s) => {
+      const button = el("button", `${s.topic} (${s.questions.length}문제)`);
+      button.type = "button";
+      button.onclick = () => show(s.questions);
+      return button;
+    }));
+  })
+  .catch(() => { $("sets").textContent = "문제집을 불러오지 못했습니다."; });
+$("gen").onsubmit = async (event) => {
+  event.preventDefault();
+  const button = event.target.querySelector("button");
+  button.disabled = true;
+  $("status").textContent = "문제를 만드는 중…";
+  try {
+    const response = await fetch("api/quiz", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        topic: $("topic").value, material: $("material").value,
+        count: Number($("count").value), code: $("code").value,
+      }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
+    show(data.questions);
+  } catch (error) {
+    $("status").textContent = error.message || "요청에 실패했습니다.";
+  } finally {
+    button.disabled = false;
+  }
+};
+</script>
+</body>
+</html>
