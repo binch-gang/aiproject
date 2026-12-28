@@ -12,6 +12,7 @@ import re
 import sys
 
 import chromadb
+import numpy as np
 from sentence_transformers import SentenceTransformer
 
 import make_validation as mv
@@ -43,7 +44,10 @@ def main():
     col = chromadb.PersistentClient(sys.argv[1]).get_collection("contest")
     model = SentenceTransformer("intfloat/multilingual-e5-small", device="cpu")
     vectors = model.encode(["query: " + r["question"] for r in rows], normalize_embeddings=True).tolist()
-    found = col.query(query_embeddings=vectors, n_results=5)
+    # Chroma 근사 검색(HNSW)은 실행마다 결과가 달라질 수 있어, 저장된 벡터를 전부 비교한다.
+    data = col.get(include=["embeddings", "documents", "metadatas"])
+    order = np.argsort(-(np.array(vectors) @ np.array(data["embeddings"]).T), axis=1, kind="stable")[:, :5]
+    found = {key: [[data[key][i] for i in row] for row in order] for key in ("documents", "metadatas")}
 
     ranges = rider_ranges(pages)
     page_rider = lambda n: next((name for name, span in ranges.items() if n in span), None)
