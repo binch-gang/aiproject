@@ -22,7 +22,7 @@ summary{cursor:pointer;color:var(--accent);font-size:13px}.error{color:var(--p1)
 <body>
 <main>
 <h1>금서고의 밤 신고 검토</h1>
-<p class="sub">급한 신고가 위에 옵니다. 노란 칸은 유저의 주장, 초록 칸은 DB와 게임 규칙에서 조회한 사실입니다. <a href="/game" target="_blank" rel="noopener">게임 열기</a></p>
+<p class="sub">급한 신고가 위에 옵니다. 노란 칸은 유저의 주장, 초록 칸은 DB와 게임 규칙에서 조회한 사실입니다. 새 신고는 목록에 뜨기까지 1분쯤 걸릴 수 있습니다. <a href="/game" target="_blank" rel="noopener">게임 열기</a></p>
 <form class="bar" id="login"><input id="code" type="password" placeholder="접속 코드" aria-label="접속 코드" autocomplete="off"><button>접수함 열기</button><button type="button" id="all" disabled>미분석 전부 분석</button><select id="filter" aria-label="상태"><option value="open">처리 전</option><option value="all">전체</option></select></form>
 <p id="msg" role="status"></p>
 <div id="list"></div>
@@ -61,7 +61,7 @@ function card(r){
     c.append(d);}
   const run=el("button","",a?"다시 분석":"분석");run.onclick=()=>analyze(r.id,run);
   const sel=el("select");sel.setAttribute("aria-label","처리 상태");for(const[k,v]of Object.entries(STATUS))sel.add(new Option(v,k));sel.value=r.status;
-  sel.onchange=async()=>{try{await api(`/api/reports/${r.id}/status`,"POST",{status:sel.value});await load()}catch(e){fail(e)}};
+  sel.onchange=async()=>{try{apply(await api(`/api/reports/${r.id}/status`,"POST",{status:sel.value}))}catch(e){fail(e)}};
   c.append(el("div","bar",run,sel));
   return c;
 }
@@ -72,15 +72,17 @@ function draw(){
 }
 function fail(e){$("msg").textContent=e.message;$("msg").className="error"}
 async function load(){reports=await api("/api/reports");$("all").disabled=!reports.some(r=>!r.analysis);draw()}
+// 저장소(KV)는 방금 쓴 값이 늦게 보일 수 있어, 응답으로 받은 신고를 바로 화면에 반영한다.
+function order(r){const a=r.analysis;return [r.status==="done"?1:0,a?a.priority:9,a?-a.completeness:0,r.created]}
+function apply(r){reports=reports.map(x=>x.id===r.id?r:x).sort((a,b)=>{const p=order(a),q=order(b);for(let i=0;i<4;i++)if(p[i]!==q[i])return p[i]-q[i];return 0});$("all").disabled=!reports.some(x=>!x.analysis);draw()}
 async function analyze(id,button){
   button.disabled=true;button.textContent="분석 중…";
-  try{await api(`/api/reports/${id}/analyze`,"POST");await load()}catch(e){button.disabled=false;button.textContent="분석";fail(e)}
+  try{apply(await api(`/api/reports/${id}/analyze`,"POST"))}catch(e){button.disabled=false;button.textContent="분석";fail(e)}
 }
 $("login").onsubmit=async e=>{e.preventDefault();try{names=await(await fetch("/api/catalog")).json();await load()}catch(err){$("list").replaceChildren();fail(err)}};
 $("filter").onchange=draw;
 $("all").onclick=async()=>{const todo=reports.filter(r=>!r.analysis);$("all").disabled=true;
-  for(let i=0;i<todo.length;i++){$("msg").textContent=`분석 중 ${i+1}/${todo.length}`;try{await api(`/api/reports/${todo[i].id}/analyze`,"POST")}catch(e){fail(e);return}}
-  await load()};
+  for(let i=0;i<todo.length;i++){$("msg").textContent=`분석 중 ${i+1}/${todo.length}`;try{apply(await api(`/api/reports/${todo[i].id}/analyze`,"POST"))}catch(e){fail(e);return}}};
 </script>
 </body>
 </html>
