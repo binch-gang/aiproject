@@ -4,8 +4,10 @@
 API 문서:  /docs
 """
 
+import hashlib
 import json
 import os
+import random
 import secrets
 from pathlib import Path
 
@@ -21,14 +23,13 @@ except ImportError:  # Worker에서는 최상위 모듈로 올라간다
     from quizcore import build_prompt
 
 HERE = Path(__file__).resolve().parent
-BANK_PATH = HERE / "quizzes.json"
-if not BANK_PATH.exists():  # 로컬에서는 기존 문제집을 그대로 쓴다
-    BANK_PATH = HERE.parent / "quizweb" / "public" / "quizzes.json"
+BANK_PATH = HERE / "quizzes.json"  # quizapi/build_bank.py로 만든다
 
 app = FastAPI(title="시험 대비 퀴즈 API", version="1.0.0")
 
 
 class Question(BaseModel):
+    id: str
     question: str
     choices: list[str]
     answer_index: int
@@ -38,6 +39,7 @@ class Question(BaseModel):
 class QuizSummary(BaseModel):
     id: int
     topic: str
+    icon: str
     count: int
 
 
@@ -46,14 +48,42 @@ class Quiz(BaseModel):
     questions: list[Question]
 
 
+class Draw(Quiz):
+    total: int
+    unseen_left: int  # 이번 출제 뒤에 남은, 아직 안 푼 문제 수
+    reset: bool  # 안 푼 문제가 모자라 이미 푼 문제를 다시 섞었는지
+
+
+class DrawRequest(BaseModel):
+    count: int = Field(5, ge=1, le=20)
+    seen: list[str] = Field(default_factory=list, max_length=1000)
+
+
 class GenerateRequest(BaseModel):
     topic: str = Field("", max_length=200)
     material: str = Field("", max_length=8000)
     count: int = Field(5, ge=1, le=10)
+    avoid: list[str] = Field(default_factory=list, max_length=40)  # 겹치지 않게 할 기존 문제
+
+
+def question_id(q: dict) -> str:
+    return hashlib.sha256(q["question"].encode()).hexdigest()[:12]
+
+
+def with_ids(questions: list[dict]) -> list[dict]:
+    return [{**q, "id": question_id(q)} for q in questions]
 
 
 def bank() -> list[dict]:
-    return json.loads(BANK_PATH.read_text(encoding="utf-8"))
+    sets = json.loads(BANK_PATH.read_text(encoding="utf-8"))
+    return [{**s, "questions": with_ids(s["questions"])} for s in sets]
+
+
+def find(quiz_id: int) -> dict:
+    sets = bank()
+    if not 0 <= quiz_id < len(sets):
+        raise HTTPException(404, "문제집이 없습니다.")
+    return sets[quiz_id]
 
 
 def setting(request: Request, name: str) -> str:
@@ -78,15 +108,36 @@ async def health(request: Request) -> dict:
 
 @app.get("/api/quizzes", response_model=list[QuizSummary])
 async def list_quizzes():
-    return [{"id": i, "topic": s["topic"], "count": len(s["questions"])} for i, s in enumerate(bank())]
+    return [
+        {"id": i, "topic": s["topic"], "icon": s.get("icon", "📘"), "count": len(s["questions"])}
+        for i, s in enumerate(bank())
+    ]
 
 
 @app.get("/api/quizzes/{quiz_id}", response_model=Quiz)
 async def get_quiz(quiz_id: int):
-    sets = bank()
-    if not 0 <= quiz_id < len(sets):
-        raise HTTPException(404, "문제집이 없습니다.")
-    return sets[quiz_id]
+    return find(quiz_id)
+
+
+@app.post("/api/quizzes/{quiz_id}/draw", response_model=Draw)
+async def draw(quiz_id: int, body: DrawRequest):
+    """안 푼 문제를 먼저 무작위로 뽑는다. 모자라면 푼 문제를 섞어 채운다."""
+    quiz_set = find(quiz_id)
+    questions, seen = quiz_set["questions"], set(body.seen)
+    fresh = [q for q in questions if q["id"] not in seen]
+    old = [q for q in questions if q["id"] in seen]
+    count = min(body.count, len(questions))
+    picked = random.sample(fresh, min(count, len(fresh)))
+    reset = len(picked) < count
+    if reset:
+        picked += random.sample(old, count - len(picked))
+    return {
+        "topic": quiz_set["topic"],
+        "questions": picked,
+        "total": len(questions),
+        "unseen_left": max(len(fresh) - count, 0),
+        "reset": reset,
+    }
 
 
 @app.post("/api/quizzes/generate", response_model=Quiz)
@@ -101,7 +152,9 @@ async def generate_quiz(body: GenerateRequest, request: Request, x_access_code: 
     if not topic and not material:
         raise HTTPException(400, "주제나 학습 자료를 입력하세요.")
     try:
-        questions = await llm.generate(build_prompt(body.count, topic, material), body.count, api_key)
+        avoid = [q[:300] for q in body.avoid]
+        prompt = build_prompt(body.count, topic, material, avoid)
+        questions = await llm.generate(prompt, body.count, api_key)
     except llm.GenerationError as e:
         raise HTTPException(502, str(e)) from None
-    return {"topic": topic or "학습 자료", "questions": questions}
+    return {"topic": topic or "학습 자료", "questions": with_ids(questions)}

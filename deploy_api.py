@@ -63,7 +63,7 @@ def collect_modules(build: pathlib.Path) -> dict[str, tuple[bytes, str]]:
         if path.name != "__init__.py":
             add(path, path.name)
     modules["page.html"] = ((ROOT / "quizapi" / "page.html").read_bytes(), "text/plain")
-    modules["quizzes.json"] = ((ROOT / "quizweb" / "public" / "quizzes.json").read_bytes(), "application/octet-stream")
+    modules["quizzes.json"] = ((ROOT / "quizapi" / "quizzes.json").read_bytes(), "application/octet-stream")
     return modules
 
 

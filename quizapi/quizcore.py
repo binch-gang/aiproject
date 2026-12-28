@@ -31,12 +31,15 @@ SCHEMA = {
 }
 
 
-def build_prompt(count: int, topic: str = "", material: str = "") -> str:
+def build_prompt(count: int, topic: str = "", material: str = "", avoid: list[str] = ()) -> str:
     prompt = f"문제를 {count}개 만들어 주세요."
     if topic:
         prompt += f"\n주제: {topic}"
     if material:
         prompt += f"\n\n<학습자료>\n{material}\n</학습자료>"
+    if avoid:
+        listed = "\n".join(f"- {' '.join(q.split())}" for q in avoid)
+        prompt += f"\n\n아래는 이미 낸 문제 목록입니다. 같은 내용을 묻지 말고 다른 내용으로 출제하세요.\n<기존문제>\n{listed}\n</기존문제>"
     return prompt
 
 
