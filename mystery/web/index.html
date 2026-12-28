@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>눈 속의 천문대</title>
+<style>
+:root{--bg:#0e1522;--card:#172234;--line:#2c3b55;--ink:#e8eef8;--sub:#93a3bd;--gold:#f0c46a;--red:#e2705a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:980px;margin:0 auto;padding:20px 14px 60px}h1{font-size:24px;margin:0;color:var(--gold)}h2{font-size:15px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}.sub{color:var(--sub);font-size:13px}
+button,input,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;background:#0f1a2c;padding:8px 12px}button{cursor:pointer}button:disabled{opacity:.5;cursor:wait}
+.primary{background:var(--gold);color:#1a1408;border-color:var(--gold);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>input{flex:1;min-width:160px}
+.cols{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;align-items:start}@media(max-width:720px){.cols{grid-template-columns:1fr}}
+.tab.on{border-color:var(--gold);color:var(--gold)}
+.bar{height:6px;background:#0f1a2c;border-radius:4px;margin:8px 0}.bar i{display:block;height:100%;background:var(--red);border-radius:4px}
+#log{height:340px;overflow:auto;margin:8px 0}.q{text-align:right;color:var(--sub);margin:10px 0 2px}.a{background:#0f1a2c;border-radius:10px;padding:8px 11px;display:inline-block}
+.ev{display:block;width:100%;text-align:left;margin-top:6px}.ev.on{border-color:var(--gold);background:#2a2412}.ev.new{box-shadow:0 0 0 2px var(--gold)}
+textarea{width:100%;height:90px}label{display:block;margin:4px 0}#msg{color:var(--gold);min-height:24px;margin-top:8px}
+</style></head><body><main>
+<h1>눈 속의 천문대</h1>
+<p class="sub">용의자 세 명은 각자 AI 에이전트입니다. 질문 15번 안에 단서를 모아 범인을 지목하세요.</p>
+<form id="gate" class="card"><p>접속 코드를 넣고 사건을 시작하세요.</p><div class="row"><input id="code" type="password" placeholder="접속 코드" autocomplete="off" aria-label="접속 코드"><button class="primary">사건 시작</button></div></form>
+<section id="game" hidden>
+  <div class="card"><span id="case"></span><div class="row" style="margin-top:8px"><b id="left"></b><button id="accuseOpen" class="primary">범인 지목</button><button id="restart">새 게임</button></div></div>
+  <div class="cols">
+    <div class="card"><div class="row" id="tabs"></div><div class="sub" id="pressureText"></div><div class="bar"><i id="pressure"></i></div><div id="log" aria-live="polite"></div>
+      <div class="sub" id="showing"></div>
+      <form id="ask" class="row"><input id="q" maxlength="200" placeholder="질문을 입력하세요" aria-label="질문"><button id="send" class="primary">묻기</button></form></div>
+    <div><div class="card"><h2>증거 수첩</h2><div class="sub">증거를 눌러 고른 뒤 질문하면 함께 내밉니다.</div><div id="evidence"></div></div>
+      <div class="card"><h2>심판의 메모</h2><div id="notes"></div></div></div>
+  </div>
+  <form id="accuse" class="card" hidden><h2>범인 지목</h2><div id="who"></div><div class="sub">결정적 증거를 최대 3개 고르세요.</div><div id="picks"></div>
+    <textarea id="reason" maxlength="500" placeholder="왜 그 사람이 범인인지 설명하세요" aria-label="추리 설명"></textarea><button class="primary" id="judge">판결 받기</button></form>
+  <div id="result" class="card" hidden></div>
+</section>
+<div id="msg" role="status"></div>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text ?? '', className: cls || '' });
+let token = '', view = null, current = 'han', shown = null, fresh = [], code = '';
+async function call(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-access-code': encodeURIComponent(code) }, body: JSON.stringify(body) });
+  const data = await r.json().catch(() => ({ error: `서버 오류 (${r.status})` }));
+  if (!r.ok) throw new Error(data.error || r.status);
+  return data;
+}
+function busy(on, text) { for (const id of ['send', 'judge', 'restart', 'accuseOpen']) $(id).disabled = on; $('msg').textContent = text || ''; }
+function render() {
+  $('gate').hidden = true; $('game').hidden = false;
+  $('case').textContent = view.case; $('left').textContent = `남은 질문 ${view.left}번`;
+  const s = view.suspects.find(x => x.id === current);
+  $('tabs').replaceChildren(...view.suspects.map(x => { const b = el('button', `${x.name} · ${x.role}`, 'tab' + (x.id === current ? ' on' : '')); b.type = 'button'; b.onclick = () => { current = x.id; render(); }; return b; }));
+  $('pressureText').textContent = `압박감 ${s.pressure}/100`; $('pressure').style.width = s.pressure + '%';
+  $('log').replaceChildren(...(s.log.length ? s.log.flatMap(([q, a]) => { const box = el('div'); box.append(el('span', a, 'a')); return [el('div', q, 'q'), box]; }) : [el('p', `${s.name}에게 무엇이든 물어보세요.`, 'sub')]));
+  $('log').scrollTop = $('log').scrollHeight;
+  $('evidence').replaceChildren(...view.evidence.map(e => { const b = el('button', '', 'ev' + (shown === e.id ? ' on' : '') + (fresh.includes(e.id) ? ' new' : '')); b.type = 'button'; b.append(el('b', e.title), el('div', e.text, 'sub')); b.onclick = () => { shown = shown === e.id ? null : e.id; render(); }; return b; }));
+  $('notes').replaceChildren(...(view.notes.length ? view.notes.map(n => el('p', n)) : [el('p', '아직 없습니다.', 'sub')]));
+  $('showing').textContent = shown ? `내밀 증거: ${view.evidence.find(e => e.id === shown).title}` : '';
+  $('ask').hidden = view.over || view.left < 1; $('accuseOpen').hidden = view.over;
+}
+function save() { try { sessionStorage.setItem('mystery', JSON.stringify({ token, view, code })); } catch {} }
+async function start() {
+  busy(true, '사건 파일을 여는 중…');
+  try { ({ token, view } = await call('/api/start', {})); shown = null; fresh = []; $('accuse').hidden = $('result').hidden = true; render(); save(); busy(false); }
+  catch (e) { busy(false, e.message); }
+}
+$('gate').onsubmit = e => { e.preventDefault(); code = $('code').value.trim(); if (code) start(); };
+$('restart').onclick = start;
+$('ask').onsubmit = async e => {
+  e.preventDefault(); const message = $('q').value.trim(); if (!message || $('send').disabled) return;
+  const asked = current; busy(true, `${view.suspects.find(x => x.id === asked).name}이(가) 생각하는 중… 심판도 듣고 있습니다.`);
+  try {
+    const data = await call('/api/ask', { token, suspect: asked, message, show: shown });
+    ({ token, view } = data); fresh = data.found; shown = null; $('q').value = ''; render(); save();
+    busy(false, fresh.length ? `새 증거: ${view.evidence.filter(x => fresh.includes(x.id)).map(x => x.title).join(', ')}` : (view.left ? '' : '질문을 모두 썼습니다. 범인을 지목하세요.'));
+  } catch (err) { busy(false, err.message); }
+};
+$('accuseOpen').onclick = () => {
+  const pick = (type, name, value, label) => { const l = el('label'); const i = Object.assign(document.createElement('input'), { type, name, value }); l.append(i, ' ' + label); return l; };
+  $('who').replaceChildren(...view.suspects.map(s => pick('radio', 'who', s.id, s.name)));
+  $('picks').replaceChildren(...view.evidence.map(x => pick('checkbox', 'pick', x.id, x.title)));
+  $('accuse').hidden = false; $('accuse').scrollIntoView({ behavior: 'smooth' });
+};
+$('accuse').onsubmit = async e => {
+  e.preventDefault();
+  const who = document.querySelector('[name=who]:checked'); const picks = [...document.querySelectorAll('[name=pick]:checked')].map(i => i.value);
+  if (!who) return void ($('msg').textContent = '범인을 고르세요.');
+  if (picks.length > 3) return void ($('msg').textContent = '증거는 3개까지입니다.');
+  busy(true, '심판이 판결하는 중…');
+  try {
+    const data = await call('/api/accuse', { token, suspect: who.value, evidence: picks, reason: $('reason').value });
+    ({ token, view } = data); const r = data.result; $('accuse').hidden = true; render(); save();
+    $('result').replaceChildren(el('h2', `${r.correct ? '범인을 맞혔습니다' : '범인이 아닙니다'} · ${r.score}점`), el('p', `범인 ${r.parts.culprit}/50 · 증거 ${r.parts.evidence}/30 · 추리 ${r.parts.reasoning}/20`, 'sub'), el('p', r.feedback), el('p', '사건의 전말: ' + r.solution));
+    $('result').hidden = false; $('result').scrollIntoView({ behavior: 'smooth' }); busy(false);
+  } catch (err) { busy(false, err.message); }
+};
+try { const s = JSON.parse(sessionStorage.getItem('mystery')); if (s) { ({ token, view, code } = s); render(); } } catch {}
+</script></main></body></html>
