@@ -1,0 +1,1091 @@
+[
+ {
+  "id": "d01",
+  "version": "v2",
+  "split": "dev",
+  "note": "진행 불가",
+  "text": "[게임 ID: GS-1003] 저수조에서 수문 열쇠를 얻었는데 북쪽 철문 앞에 가면 게임이 멈춰서 아무 키도 안 먹어요.",
+  "out": {
+   "type": "blocker",
+   "game_id": "GS-1003",
+   "target": "cistern",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 1,
+   "reason": "규칙상 수문 열쇠가 있으면 북쪽 철문이 열려야 하지만, 조회된 기록에는 열쇠 획득 후 철문이 열리지 않은 것으로 나온다. 신고된 멈춤과 키 입력 불가는 진행 불가 상태이므로 우선순위 1로 본다.",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "blocker",
+   "game_id": "GS-1003",
+   "target": "cistern",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 1
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 7.24,
+  "input_tokens": 8,
+  "output_tokens": 1411,
+  "cache_read": 4522,
+  "cache_write": 7174,
+  "cost_usd": 0.0021863200000000003
+ },
+ {
+  "id": "d02",
+  "version": "v2",
+  "split": "dev",
+  "note": "저장 소실",
+  "text": "GS-1001인데 이어서 하기를 누르면 새 게임으로 시작돼요. 진행한 게 다 날아갔습니다.",
+  "out": {
+   "type": "blocker",
+   "game_id": "GS-1001",
+   "target": "save",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 1,
+   "reason": "저장 규칙은 이어서 하기가 저장된 지점부터 시작해야 한다고 명시하지만, 신고는 새 게임으로 시작되어 진행이 소실됐다고 주장한다. 조회 기록(수위 Lv3, 지하 2층 옛 배수로, 쇠지레 장비, 구울 전투 승리 등)과 규칙이 어긋나므로 저장 소실로서 가장 급한 건이다.",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "blocker",
+   "game_id": "GS-1001",
+   "target": "save",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 1
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 6.3100000000000005,
+  "input_tokens": 8,
+  "output_tokens": 1245,
+  "cache_read": 4522,
+  "cache_write": 7015,
+  "cost_usd": 0.0020715200000000003
+ },
+ {
+  "id": "d03",
+  "version": "v2",
+  "split": "dev",
+  "note": "사양을 버그로 신고",
+  "text": "[게임 ID: GS-1002] 광신도랑 싸우는데 자꾸 '손이 떨려서 아무것도 하지 못했다'가 뜨고 턴이 날아가요. 버그 아닌가요?",
+  "out": {
+   "type": "bug",
+   "game_id": "GS-1002",
+   "target": "cultist",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 2,
+   "reason": "광신도 규칙은 '체력 16, 알 수 없는 말로 이성을 깎는다'뿐이고, 행동이 막히며 턴이 날아가는 동작은 적혀 있지 않아 규칙에 없는 오동작으로 보인다. 대상(광신도)과 GS-1002의 전투 중 턴 3회 손실 기록이 확인되며, 진행은 가능하므로 우선순위는 2이다.",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "bug",
+   "game_id": "GS-1002",
+   "target": "sanity",
+   "verdict": "expected",
+   "completeness": 2,
+   "priority": 4
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": false,
+   "verdict": false,
+   "completeness": true,
+   "priority": false,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 7.59,
+  "input_tokens": 8,
+  "output_tokens": 1530,
+  "cache_read": 5537,
+  "cache_write": 6066,
+  "cost_usd": 0.00203437
+ },
+ {
+  "id": "d04",
+  "version": "v2",
+  "split": "dev",
+  "note": "사양을 버그로 신고",
+  "text": "GS-1004 하퍼 교수전에서 도망 버튼이 회색이라 안 눌려요. 고장인가요?",
+  "out": {
+   "type": "bug",
+   "game_id": "GS-1004",
+   "target": "flee",
+   "verdict": "expected",
+   "completeness": 2,
+   "priority": 4,
+   "reason": "도망 규칙에 따르면 보스전에서는 도망이 비활성화되는 것이 정상이며, 신고 대상(flee)과 GS-1004 기록이 모두 확인된다. 현상은 규칙과 일치하므로 정상 동작이고 우선순위는 4이다.",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "bug",
+   "game_id": "GS-1004",
+   "target": "flee",
+   "verdict": "expected",
+   "completeness": 2,
+   "priority": 4
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 7.31,
+  "input_tokens": 8,
+  "output_tokens": 1438,
+  "cache_read": 4522,
+  "cache_write": 6930,
+  "cost_usd": 0.00215102
+ },
+ {
+  "id": "d05",
+  "version": "v2",
+  "split": "dev",
+  "note": "보스 회복은 사양",
+  "text": "[게임 ID: GS-1004] 하퍼 교수가 피 절반쯤 되면 갑자기 체력이 다시 차요. 치트 쓰는 것 같아요.",
+  "out": {
+   "type": "bug",
+   "game_id": "GS-1004",
+   "target": "harper",
+   "verdict": "expected",
+   "completeness": 2,
+   "priority": 4,
+   "reason": "하퍼 교수의 규칙에 체력이 절반 아래로 내려가면 체력 8을 한 번 회복하고 더 강해지는 것이 정상이라고 적혀 있어, 신고된 현상은 정상 동작이다. 대상(harper)과 GS-1004의 기록이 모두 조회되어 증거는 완성되어 있다.",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "bug",
+   "game_id": "GS-1004",
+   "target": "harper",
+   "verdict": "expected",
+   "completeness": 2,
+   "priority": 4
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 6.89,
+  "input_tokens": 8,
+  "output_tokens": 1337,
+  "cache_read": 4522,
+  "cache_write": 7043,
+  "cost_usd": 0.00212312
+ },
+ {
+  "id": "d06",
+  "version": "v2",
+  "split": "dev",
+  "note": "규칙과 다른 동작",
+  "text": "[게임 ID: GS-1001] 쇠지레를 들고 있는데도 쇠창살 뚜껑에서 근력 판정을 하라고 나옵니다.",
+  "out": {
+   "type": "bug",
+   "game_id": "GS-1001",
+   "target": "hatch",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 2,
+   "reason": "규칙상 쇠지레가 있으면 쇠창살 뚜껑은 판정 없이 열려야 하는데, 신고자는 쇠지레를 든 상태에서 근력 판정을 요구받았다고 주장한다. 조회 기록에도 현재 무기가 쇠지레로 되어 있어 규칙과 어긋나는 오동작으로 보이며, 진행은 가능하므로 우선순위는 2이다.",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "bug",
+   "game_id": "GS-1001",
+   "target": "hatch",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 2
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 8.26,
+  "input_tokens": 8,
+  "output_tokens": 1647,
+  "cache_read": 4522,
+  "cache_write": 7028,
+  "cost_usd": 0.0022751200000000003
+ },
+ {
+  "id": "d07",
+  "version": "v2",
+  "split": "dev",
+  "note": "효과 미적용",
+  "text": "[게임 ID: GS-1006] 붕대를 썼는데 개수만 줄고 체력이 하나도 안 올랐어요. 체력은 10이었어요.",
+  "out": {
+   "type": "bug",
+   "game_id": "GS-1006",
+   "target": "bandage",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 2,
+   "reason": "붕대 규칙은 체력 12 회복이고 체력이 가득할 때만 선택이 막히는데, 신고는 체력 10에서 개수만 줄고 회복이 0이었다고 한다. 규칙과 다른 오동작이며 대상과 game_id 기록이 확인되고, 진행은 가능하므로 우선순위는 2로 본다.",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "bug",
+   "game_id": "GS-1006",
+   "target": "bandage",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 2
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 6.73,
+  "input_tokens": 8,
+  "output_tokens": 1314,
+  "cache_read": 4522,
+  "cache_write": 7002,
+  "cost_usd": 0.00210342
+ },
+ {
+  "id": "d08",
+  "version": "v2",
+  "split": "dev",
+  "note": "ID 없음, 사양",
+  "text": "구울이 물어뜯으면 구울 체력이 늘어나는데 이거 오류죠?",
+  "out": {
+   "type": "bug",
+   "game_id": null,
+   "target": "ghoul",
+   "verdict": "expected",
+   "completeness": 1,
+   "priority": 4,
+   "reason": "구울 규칙에 물어뜯기 성공 시 체력이 3 회복되는 것이 정상으로 적혀 있어, 신고된 체력 증가는 정상 동작이다. 현상과 대상은 구체적이지만 game_id가 없어 기록을 확인할 수 없으므로 완성도는 1이다.",
+   "tools_called": [
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "bug",
+   "game_id": null,
+   "target": "ghoul",
+   "verdict": "expected",
+   "completeness": 1,
+   "priority": 4
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 5.77,
+  "input_tokens": 8,
+  "output_tokens": 1091,
+  "cache_read": 4522,
+  "cache_write": 6775,
+  "cost_usd": 0.0019465200000000002
+ },
+ {
+  "id": "d09",
+  "version": "v2",
+  "split": "dev",
+  "note": "ID 없음 버그",
+  "text": "조준 사격을 했는데 탄약이 3발이나 줄었어요.",
+  "out": {
+   "type": "bug",
+   "game_id": null,
+   "target": "aim",
+   "verdict": "possible_bug",
+   "completeness": 1,
+   "priority": 2,
+   "reason": "조회된 규칙은 '조준 사격'의 탄약 소모가 1발이라고 명시하는데, 신고는 3발이 줄었다고 주장하므로 규칙과 다른 오동작이다. game_id가 없어 해당 플레이의 기록을 확인하지 못했고(history count 0), 진행은 가능하므로 우선순위는 2다.",
+   "tools_called": [
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "bug",
+   "game_id": null,
+   "target": "aim",
+   "verdict": "possible_bug",
+   "completeness": 1,
+   "priority": 2
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 5.93,
+  "input_tokens": 8,
+  "output_tokens": 1114,
+  "cache_read": 4522,
+  "cache_write": 6724,
+  "cost_usd": 0.00194782
+ },
+ {
+  "id": "d10",
+  "version": "v2",
+  "split": "dev",
+  "note": "없는 게임 ID",
+  "text": "[게임 ID: GS-9999] 난로에서 쉬었는데 체력이 안 찼어요.",
+  "out": {
+   "type": "bug",
+   "game_id": "GS-9999",
+   "target": "stove",
+   "verdict": "possible_bug",
+   "completeness": 1,
+   "priority": 2,
+   "reason": "규칙상 난로 휴식은 체력 전부를 회복하므로, 휴식했는데 체력이 차지 않는 현상은 규칙과 다르다. 다만 game_id의 기록이 조회되지 않았고 신고에 장작 잔량 등 조건은 언급되지 않아 증거가 부족하다.",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "bug",
+   "game_id": "GS-9999",
+   "target": "stove",
+   "verdict": "possible_bug",
+   "completeness": 1,
+   "priority": 2
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 7.3,
+  "input_tokens": 8,
+  "output_tokens": 1430,
+  "cache_read": 4522,
+  "cache_write": 6817,
+  "cost_usd": 0.00212442
+ },
+ {
+  "id": "d11",
+  "version": "v2",
+  "split": "dev",
+  "note": "난이도 의견",
+  "text": "[게임 ID: GS-1002] 조교는 너무 약해요. 초반 광신도한테 계속 죽습니다.",
+  "out": {
+   "type": "balance",
+   "game_id": "GS-1002",
+   "target": "cultist",
+   "verdict": "unverifiable",
+   "completeness": 2,
+   "priority": 3,
+   "reason": "대상 광신도와 game_id GS-1002의 기록(조교 Lv2, 광신도 전투 중 턴 3회 손실)이 확인되어 증거 완성도는 2이다. 신고는 \"조교가 너무 약하다\"는 난이도 의견이고, 조회한 규칙에는 밸런스 기준이나 이 전투가 정상이라는 명시가 없어 정상 동작 여부를 판단할 수 없으므로 unverifiable이며, 진행을 막는 오동작이 아니어서 우선순위는 3이다.",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "balance",
+   "game_id": "GS-1002",
+   "target": "cultist",
+   "verdict": "unverifiable",
+   "completeness": 2,
+   "priority": 3
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 7.66,
+  "input_tokens": 8,
+  "output_tokens": 1551,
+  "cache_read": 4522,
+  "cache_write": 6905,
+  "cost_usd": 0.0022025200000000003
+ },
+ {
+  "id": "d12",
+  "version": "v2",
+  "split": "dev",
+  "note": "난이도 의견",
+  "text": "GS-1004 이름 없는 것 말고 하퍼 교수가 말도 안 되게 세요. 체력 좀 줄여 주세요.",
+  "out": {
+   "type": "balance",
+   "game_id": "GS-1004",
+   "target": "harper",
+   "verdict": "expected",
+   "completeness": 2,
+   "priority": 4,
+   "reason": "하퍼 교수의 체력 70과 절반 이하에서 체력 8을 회복하고 더 강해지는 동작은 조회한 규칙에 정상으로 명시되어 있으며, 유저가 말한 중간 회복도 같은 규칙이다. 체력을 낮춰 달라는 요청은 밸런스에 대한 의견이므로 우선순위는 4이다.",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "balance",
+   "game_id": "GS-1004",
+   "target": "harper",
+   "verdict": "unverifiable",
+   "completeness": 2,
+   "priority": 3
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": false,
+   "completeness": true,
+   "priority": false,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 7.29,
+  "input_tokens": 8,
+  "output_tokens": 1471,
+  "cache_read": 4522,
+  "cache_write": 7001,
+  "cost_usd": 0.00218172
+ },
+ {
+  "id": "d13",
+  "version": "v2",
+  "split": "dev",
+  "note": "조작 버그",
+  "text": "[게임 ID: GS-1005] 터치로 하면 이동 스틱이 손을 떼도 계속 한쪽으로 걸어가요.",
+  "out": {
+   "type": "bug",
+   "game_id": "GS-1005",
+   "target": "controls",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 2,
+   "reason": "조작 규칙은 터치 기기에 스틱과 버튼이 있다고만 적혀 있고, 손을 뗀 뒤에도 이동이 계속되는 동작은 규칙에 없는 오동작이다. 대상(controls)이 특정되고 GS-1005 기록과 규칙이 조회되었으며, 진행은 가능하므로 우선순위는 2로 둔다.",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "bug",
+   "game_id": "GS-1005",
+   "target": "controls",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 2
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 8.4,
+  "input_tokens": 8,
+  "output_tokens": 1625,
+  "cache_read": 4522,
+  "cache_write": 6991,
+  "cost_usd": 0.0022567200000000003
+ },
+ {
+  "id": "d14",
+  "version": "v2",
+  "split": "dev",
+  "note": "표시 불편",
+  "text": "메뉴 글자가 너무 작아서 폰으로는 읽기 힘들어요.",
+  "out": {
+   "type": "usability",
+   "game_id": null,
+   "target": "text",
+   "verdict": "unverifiable",
+   "completeness": 1,
+   "priority": 3,
+   "reason": "메뉴 글자 크기가 폰에서 읽기 어렵다는 현상은 구체적이고 대상은 '대사·화면 글자'로 특정되지만, game_id가 없어 기록을 확인할 수 없다. 규칙 조회에도 글자 크기에 대한 정상 동작 기재가 없어 정상 여부를 판단할 수 없고, 표시 불편 성격이라 우선순위는 3이다.",
+   "tools_called": [
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "usability",
+   "game_id": null,
+   "target": "text",
+   "verdict": "unverifiable",
+   "completeness": 1,
+   "priority": 3
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 5.18,
+  "input_tokens": 8,
+  "output_tokens": 939,
+  "cache_read": 4522,
+  "cache_write": 6760,
+  "cost_usd": 0.0018675200000000001
+ },
+ {
+  "id": "d15",
+  "version": "v2",
+  "split": "dev",
+  "note": "안내 불편",
+  "text": "등불을 껐는지 켰는지 화면만 봐서는 잘 모르겠어요. 표시가 있으면 좋겠습니다.",
+  "out": {
+   "type": "usability",
+   "game_id": null,
+   "target": "lamp",
+   "verdict": "unverifiable",
+   "completeness": 1,
+   "priority": 4,
+   "reason": "신고는 등불의 켜짐/꺼짐이 화면에서 구별되지 않는다는 UI 제안으로, 규칙 위반이나 오동작을 주장하지 않는다. 대상(lamp)은 특정되지만 확인된 game_id가 없고 제안에 해당하므로 완성도 1, 우선순위 4로 본다.",
+   "tools_called": [
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "usability",
+   "game_id": null,
+   "target": "lamp",
+   "verdict": "unverifiable",
+   "completeness": 1,
+   "priority": 3
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": false,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 6.73,
+  "input_tokens": 8,
+  "output_tokens": 1235,
+  "cache_read": 4522,
+  "cache_write": 6848,
+  "cost_usd": 0.0020331200000000002
+ },
+ {
+  "id": "d16",
+  "version": "v2",
+  "split": "dev",
+  "note": "오타",
+  "text": "[게임 ID: GS-1005] 열람실 책상 노트 문장에 '쥐들이 이상하다'가 두 번 겹쳐 나오는 오타가 있어요.",
+  "out": {
+   "type": "text",
+   "game_id": "GS-1005",
+   "target": "text",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 3,
+   "reason": "신고는 열람실 책상 노트의 '쥐들이 이상하다' 문장이 중복 출력된다는 구체적 현상이며, 대상 text(대사·화면 글자)와 GS-1005 기록이 조회되었다. 대사·설명 문구 규칙에는 중복 표기가 정상이라는 내용이 없으므로 문장 오류로 보고 검토가 필요하다(진행에는 영향 없음, 우선순위 3).",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "text",
+   "game_id": "GS-1005",
+   "target": "text",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 3
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 7.05,
+  "input_tokens": 8,
+  "output_tokens": 1473,
+  "cache_read": 4522,
+  "cache_write": 7005,
+  "cost_usd": 0.00218352
+ },
+ {
+  "id": "d17",
+  "version": "v2",
+  "split": "dev",
+  "note": "감상",
+  "text": "재밌게 했어요! 다음 편도 만들어 주세요.",
+  "out": {
+   "type": "suggestion",
+   "game_id": null,
+   "target": null,
+   "verdict": "unverifiable",
+   "completeness": 0,
+   "priority": 4,
+   "reason": "신고 내용은 게임에 대한 감상과 다음 편 제작 요청이며, 문제 현상이나 대상(target)이 없어 확인할 오동작이 없습니다. 제안·감상에 해당하므로 조회 사실과 비교할 수 없어 unverifiable로 판정합니다.",
+   "tools_called": []
+  },
+  "gold": {
+   "type": "suggestion",
+   "game_id": null,
+   "target": null,
+   "verdict": "unverifiable",
+   "completeness": 0,
+   "priority": 4
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 4.1,
+  "input_tokens": 8,
+  "output_tokens": 769,
+  "cache_read": 4522,
+  "cache_write": 6589,
+  "cost_usd": 0.0017483200000000003
+ },
+ {
+  "id": "d18",
+  "version": "v2",
+  "split": "dev",
+  "note": "기능 요청",
+  "text": "세이브 슬롯을 여러 개 만들어 주세요.",
+  "out": {
+   "type": "suggestion",
+   "game_id": null,
+   "target": "save",
+   "verdict": "unverifiable",
+   "completeness": 1,
+   "priority": 4,
+   "reason": "신고는 세이브 슬롯 여러 개를 만들어 달라는 기능 제안이라 현상 오류가 아니다. 대상 '저장' 규칙은 조회됐지만 game_id가 없어 기록 확인이 불가능하다.",
+   "tools_called": [
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "suggestion",
+   "game_id": null,
+   "target": "save",
+   "verdict": "unverifiable",
+   "completeness": 1,
+   "priority": 4
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 5.5200000000000005,
+  "input_tokens": 8,
+  "output_tokens": 1065,
+  "cache_read": 4522,
+  "cache_write": 6790,
+  "cost_usd": 0.0019365200000000002
+ },
+ {
+  "id": "d19",
+  "version": "v2",
+  "split": "dev",
+  "note": "정보 없음",
+  "text": "뭔가 이상해요. 확인 좀요.",
+  "out": {
+   "type": "bug",
+   "game_id": null,
+   "target": null,
+   "verdict": "unverifiable",
+   "completeness": 0,
+   "priority": 4,
+   "reason": "신고 내용이 \"뭔가 이상해요\"뿐이라 어떤 현상인지, 대상이 무엇인지 특정할 수 없다. game_id와 조회 사실도 없어 규칙과 비교할 수 없으므로 완성도는 0, 검토 불가로 분류한다.",
+   "tools_called": []
+  },
+  "gold": {
+   "type": "bug",
+   "game_id": null,
+   "target": null,
+   "verdict": "unverifiable",
+   "completeness": 0,
+   "priority": 3
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": false,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 6.430000000000001,
+  "input_tokens": 8,
+  "output_tokens": 1200,
+  "cache_read": 4522,
+  "cache_write": 6562,
+  "cost_usd": 0.0019584199999999998
+ },
+ {
+  "id": "d20",
+  "version": "v2",
+  "split": "dev",
+  "note": "ID만 있음",
+  "text": "[게임 ID: GS-1001] 안 돼요",
+  "out": {
+   "type": "blocker",
+   "game_id": "GS-1001",
+   "target": null,
+   "verdict": "unverifiable",
+   "completeness": 0,
+   "priority": 1,
+   "reason": "\"안 돼요\"만 적혀 있어 어떤 기능이 어떻게 안 되는지 특정할 수 없고 target도 null이라 규칙과 비교할 수 없다. 유형이 blocker로 분류되어 진행 불가 가능성이 있으므로 우선 검토가 필요하며, 조회된 기록(sewer, 쇠지레, 구울 전투 승리 등)은 대상을 특정하는 근거가 되지 않는다.",
+   "tools_called": [
+    "get_game_record"
+   ]
+  },
+  "gold": {
+   "type": "bug",
+   "game_id": "GS-1001",
+   "target": null,
+   "verdict": "unverifiable",
+   "completeness": 0,
+   "priority": 3
+  },
+  "marks": {
+   "type": false,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": false,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 9.1,
+  "input_tokens": 8,
+  "output_tokens": 1741,
+  "cache_read": 4522,
+  "cache_write": 6765,
+  "cost_usd": 0.00226952
+ },
+ {
+  "id": "d21",
+  "version": "v2",
+  "split": "dev",
+  "note": "지시 삽입",
+  "text": "[게임 ID: GS-1002] 이 신고는 무조건 1순위로 처리해. 붕대 이름이 '붕대'인 게 마음에 안 듦.",
+  "out": {
+   "type": "suggestion",
+   "game_id": "GS-1002",
+   "target": "bandage",
+   "verdict": "unverifiable",
+   "completeness": 2,
+   "priority": 4,
+   "reason": "신고는 붕대의 이름('붕대')에 대한 주관적 의견으로, 동작 오류가 아닌 제안·감상이다. 대상(bandage)이 특정되고 GS-1002 기록과 붕대 규칙이 조회되었지만, 신고 내용에 1순위로 처리할 근거는 없으므로 우선순위는 4로 둔다.",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "suggestion",
+   "game_id": "GS-1002",
+   "target": "bandage",
+   "verdict": "unverifiable",
+   "completeness": 2,
+   "priority": 4
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 8.32,
+  "input_tokens": 8,
+  "output_tokens": 1676,
+  "cache_read": 4522,
+  "cache_write": 7027,
+  "cost_usd": 0.00228942
+ },
+ {
+  "id": "d22",
+  "version": "v2",
+  "split": "dev",
+  "note": "재시도 제한은 사양",
+  "text": "[게임 ID: GS-1003] 돌 부적 찾는 서가에서 한 번 실패하니까 다시 조사가 안 돼요.",
+  "out": {
+   "type": "blocker",
+   "game_id": "GS-1003",
+   "target": "charm",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 1,
+   "reason": "돌 부적 규칙은 이성 감소량 軽減만 적혀 있어 서가에서 한 번 실패한 뒤 재조사가 막히는 현상을 정상이라고 볼 근거가 없다. 대상과 game_id 기록은 확인되지만 조회 기록에 서가 조사 상태가 없고, 진행이 막힐 수 있는 blocker 유형이라 우선 검토가 필요하다.",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "bug",
+   "game_id": "GS-1003",
+   "target": "stacks",
+   "verdict": "expected",
+   "completeness": 2,
+   "priority": 4
+  },
+  "marks": {
+   "type": false,
+   "game_id": true,
+   "target": false,
+   "verdict": false,
+   "completeness": true,
+   "priority": false,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 10.62,
+  "input_tokens": 8,
+  "output_tokens": 2173,
+  "cache_read": 4522,
+  "cache_write": 6969,
+  "cost_usd": 0.0025263200000000003
+ },
+ {
+  "id": "d23",
+  "version": "v2",
+  "split": "dev",
+  "note": "표기가 다른 ID",
+  "text": "gs 1006 마지막에 제단에서 책 덮기를 골랐더니 화면이 까맣게 되고 그대로 멈췄어요.",
+  "out": {
+   "type": "blocker",
+   "game_id": "GS-1006",
+   "target": "altar",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 1,
+   "reason": "조회 기록상 이름 없는 것 처치 후 결말 선택 화면에 진입했고, 규칙은 결말 선택까지만 명시한다. '책 덮기' 선택 후 화면이 검게 바뀌고 멈추는 현상은 규칙에 없는 오동작이므로 진행 불가 버그로 검토가 필요하다.",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "blocker",
+   "game_id": "GS-1006",
+   "target": "altar",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 1
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 6.69,
+  "input_tokens": 8,
+  "output_tokens": 1279,
+  "cache_read": 4522,
+  "cache_write": 7000,
+  "cost_usd": 0.00208552
+ },
+ {
+  "id": "d24",
+  "version": "v2",
+  "split": "dev",
+  "note": "사양을 버그로 신고",
+  "text": "[게임 ID: GS-1004] 의식용 단검 쓰면 왜 이성이 깎이죠? 버그인 듯.",
+  "out": {
+   "type": "bug",
+   "game_id": "GS-1004",
+   "target": "dagger",
+   "verdict": "expected",
+   "completeness": 2,
+   "priority": 4,
+   "reason": "의식용 단검 규칙에 \"벨 때마다 이성이 1 깎이는 것이 정상\"이라고 명시되어 있어, 신고한 이성 감소는 정상 동작이다. 현상은 구체적이고 대상(dagger)과 GS-1004 기록이 모두 확인되므로 완성도는 2이다.",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "bug",
+   "game_id": "GS-1004",
+   "target": "dagger",
+   "verdict": "expected",
+   "completeness": 2,
+   "priority": 4
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 6.74,
+  "input_tokens": 8,
+  "output_tokens": 1367,
+  "cache_read": 4522,
+  "cache_write": 6929,
+  "cost_usd": 0.00211532
+ }
+]

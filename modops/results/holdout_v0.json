@@ -1,0 +1,360 @@
+[
+ {
+  "id": "h01",
+  "version": "v0",
+  "split": "holdout",
+  "note": "진행 불가",
+  "text": "[게임 ID: GS-1001] 배수로에서 사다리 쪽으로 가다가 벽에 끼어서 못 움직여요.",
+  "out": {
+   "type": "bug",
+   "game_id": "GS-1001",
+   "target": "sewer",
+   "verdict": "unverifiable",
+   "completeness": 1,
+   "priority": 2,
+   "reason": "조회 결과에는 플레이어 위치나 충돌 기록이 없어 벽에 끼었다는 주장을 확인하거나 반박할 수 없다. 규칙상 배수로는 다리 두 곳으로만 건널 수 있다는 내용뿐이고 벽 충돌이나 사다리 이동에 대한 규칙은 없어 정상 동작으로 볼 근거도 없으므로, 재현 절차를 보완해 확인이 필요하다.",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "blocker",
+   "game_id": "GS-1001",
+   "target": "sewer",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 1
+  },
+  "marks": {
+   "type": false,
+   "game_id": true,
+   "target": true,
+   "verdict": false,
+   "completeness": false,
+   "priority": false,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 9.780000000000001,
+  "input_tokens": 8,
+  "output_tokens": 1912,
+  "cache_read": 4522,
+  "cache_write": 5974,
+  "cost_usd": 0.00219682
+ },
+ {
+  "id": "h02",
+  "version": "v0",
+  "split": "holdout",
+  "note": "사양",
+  "text": "GS-1005 리볼버 탄약이 다 떨어지니까 데미지가 1~3밖에 안 나와요. 고쳐 주세요.",
+  "out": {
+   "type": "balance",
+   "game_id": "GS-1005",
+   "target": "revolver",
+   "verdict": "expected",
+   "completeness": 1,
+   "priority": 4,
+   "reason": "리볼버 규칙상 탄약이 없으면 손잡이로 쳐서 피해가 크게 줄어드는 것이 정상이므로, 1~3 피해는 설계된 동작이다. 신고에 재현 수치나 탄약 상태 기록이 없고 조회 기록도 탄약 수를 담지 않아 증거는 부분적이다.",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "bug",
+   "game_id": "GS-1005",
+   "target": "revolver",
+   "verdict": "expected",
+   "completeness": 2,
+   "priority": 4
+  },
+  "marks": {
+   "type": false,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": false,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 5.96,
+  "input_tokens": 8,
+  "output_tokens": 1111,
+  "cache_read": 4522,
+  "cache_write": 5983,
+  "cost_usd": 0.00179812
+ },
+ {
+  "id": "h03",
+  "version": "v0",
+  "split": "holdout",
+  "note": "ID 없음",
+  "text": "위스키를 마셨는데 이성이 안 올라요.",
+  "out": {
+   "type": "bug",
+   "game_id": null,
+   "target": "whiskey",
+   "verdict": "possible_bug",
+   "completeness": 1,
+   "priority": 3,
+   "reason": "규칙상 위스키는 이성을 12 회복하며, 이성이 가득 찬 경우에는 선택할 수 없으므로 사용 후 회복이 없다는 주장은 규칙과 어긋난다. 다만 신고에는 game_id, 사용 전후 이성 수치, 재현 순서가 없고 유사 신고도 없어 유저 주장이 아직 확인되지 않았다.",
+   "tools_called": [
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "bug",
+   "game_id": null,
+   "target": "whiskey",
+   "verdict": "possible_bug",
+   "completeness": 1,
+   "priority": 2
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": false,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 7.16,
+  "input_tokens": 8,
+  "output_tokens": 1377,
+  "cache_read": 4522,
+  "cache_write": 5759,
+  "cost_usd": 0.0018863200000000001
+ },
+ {
+  "id": "h04",
+  "version": "v0",
+  "split": "holdout",
+  "note": "난이도",
+  "text": "[게임 ID: GS-1006] 어인이 너무 단단해서 때려도 티가 안 나요.",
+  "out": {
+   "type": "balance",
+   "game_id": "GS-1006",
+   "target": "fishman",
+   "verdict": "unverifiable",
+   "completeness": 1,
+   "priority": 3,
+   "reason": "조회 사실로는 어인의 체력 32, 방어 2와 유저의 레벨 6, 의식용 단검 장착만 확인되며, 단검의 공격력과 실제 피해 계산 로그는 없어 \"티가 안 난다\"는 주장을 검증할 수 없다. 과거 동일 이력이 0건이고 단일 신고라 밸런스 검토는 중간 우선순위로 둔다.",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "balance",
+   "game_id": "GS-1006",
+   "target": "fishman",
+   "verdict": "unverifiable",
+   "completeness": 2,
+   "priority": 3
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": false,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 6.779999999999999,
+  "input_tokens": 8,
+  "output_tokens": 1308,
+  "cache_read": 4522,
+  "cache_write": 5908,
+  "cost_usd": 0.00188162
+ },
+ {
+  "id": "h05",
+  "version": "v0",
+  "split": "holdout",
+  "note": "진행 불가",
+  "text": "[게임 ID: GS-1003] 저수조 광신도를 잡았는데 수문 열쇠가 안 나와서 더 못 가요.",
+  "out": {
+   "type": "blocker",
+   "game_id": "GS-1003",
+   "target": "cultist",
+   "verdict": "unverifiable",
+   "completeness": 1,
+   "priority": 2,
+   "reason": "조회 기록에는 광신도 2명 처치와 '수문 열쇠 획득'이 남아 있어, 열쇠가 드롭되지 않았다는 신고 내용과 직접 어긋난다. 다만 '북쪽 철문 열지 않음'의 원인(열쇠 사용 여부, 철문 조건)은 기록에 없어 진행 차단의 원인을 확정할 수 없다.",
+   "tools_called": [
+    "get_game_record",
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "blocker",
+   "game_id": "GS-1003",
+   "target": "cistern",
+   "verdict": "possible_bug",
+   "completeness": 2,
+   "priority": 1
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": false,
+   "verdict": false,
+   "completeness": false,
+   "priority": false,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 9.299999999999999,
+  "input_tokens": 8,
+  "output_tokens": 1886,
+  "cache_read": 4522,
+  "cache_write": 6031,
+  "cost_usd": 0.00219522
+ },
+ {
+  "id": "h06",
+  "version": "v0",
+  "split": "holdout",
+  "note": "사양",
+  "text": "난로 장작이 두 번 쓰면 없어지는 거 버그인가요?",
+  "out": {
+   "type": "bug",
+   "game_id": null,
+   "target": "stove",
+   "verdict": "expected",
+   "completeness": 1,
+   "priority": 4,
+   "reason": "조회 결과, 난로는 마다 장작 2개를 가지며 장작이 떨어지면 쉴 수 없는 것이 정상 동작이다. 신고된 \"두 번 사용 후 장작 소멸\"은 이 규칙과 일치하며 유사 사례 기록도 없어, 게임 ID 등 재현 정보가 빠진 점을 감안해 우선순위를 낮게 둔다.",
+   "tools_called": [
+    "get_game_rules",
+    "get_report_history"
+   ]
+  },
+  "gold": {
+   "type": "bug",
+   "game_id": null,
+   "target": "stove",
+   "verdict": "expected",
+   "completeness": 1,
+   "priority": 4
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 6.970000000000001,
+  "input_tokens": 10,
+  "output_tokens": 1351,
+  "cache_read": 7239,
+  "cache_write": 6148,
+  "cost_usd": 0.0019784900000000003
+ },
+ {
+  "id": "h07",
+  "version": "v0",
+  "split": "holdout",
+  "note": "요청",
+  "text": "점프 기능 넣어 주면 좋겠어요.",
+  "out": {
+   "type": "suggestion",
+   "game_id": null,
+   "target": null,
+   "verdict": "unverifiable",
+   "completeness": 0,
+   "priority": 4,
+   "reason": "신고는 '점프 기능 추가' 건의로, 특정 신고 대상이나 버그 증상이 없고 조회 사실도 비어 있어 정상 동작 여부를 판단할 수 없다. 기능 건의이므로 버그 검토 대상이 아니며 낮은 우선순위로 분류한다.",
+   "tools_called": []
+  },
+  "gold": {
+   "type": "suggestion",
+   "game_id": null,
+   "target": null,
+   "verdict": "unverifiable",
+   "completeness": 0,
+   "priority": 4
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 4.48,
+  "input_tokens": 8,
+  "output_tokens": 785,
+  "cache_read": 4522,
+  "cache_write": 5724,
+  "cost_usd": 0.00158332
+ },
+ {
+  "id": "h08",
+  "version": "v0",
+  "split": "holdout",
+  "note": "내용 없음",
+  "text": "음...",
+  "out": {
+   "type": "suggestion",
+   "game_id": null,
+   "target": null,
+   "verdict": "unverifiable",
+   "completeness": 0,
+   "priority": 4,
+   "reason": "신고 내용이 \"음...\"뿐이라 대상이나 문제 상황을 특정할 수 없고, 조회 사실도 비어 있어 정상 동작인지 버그인지 판단할 근거가 없다. 신고자에게 대상과 재현 상황을 추가로 확인하기 전까지는 검토 우선순위를 가장 낮게 둔다.",
+   "tools_called": []
+  },
+  "gold": {
+   "type": "suggestion",
+   "game_id": null,
+   "target": null,
+   "verdict": "unverifiable",
+   "completeness": 0,
+   "priority": 4
+  },
+  "marks": {
+   "type": true,
+   "game_id": true,
+   "target": true,
+   "verdict": true,
+   "completeness": true,
+   "priority": true,
+   "lookup": true
+  },
+  "calls": 4,
+  "via": "claude -p",
+  "seconds": 6.65,
+  "input_tokens": 8,
+  "output_tokens": 1268,
+  "cache_read": 4522,
+  "cache_write": 5686,
+  "cost_usd": 0.00181722
+ }
+]

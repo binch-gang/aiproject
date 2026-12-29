@@ -1,0 +1,1978 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>금서고의 밤</title>
+<meta name="claude:search" content="크툴루 신화를 바탕으로 한 2D 탑다운 턴제 RPG. 1928년 미스캐토닉 대학 도서관 지하에서 조교, 수위, 탐정 중 한 명을 골라 서고와 배수로, 제단까지 여섯 구역을 내려가며 큰 쥐, 광신도, 구울 같은 적과 싸우고, 레벨을 올리고 장비와 기술을 얻어 보스를 쓰러뜨린다. 체력과 함께 이성(SAN)을 관리해야 하고 주문은 이성을 깎아서 쓴다. 검은 화면 가운데의 도트 그래픽 게임 화면, 디더링 조명, 비트맵 한글 글꼴. 러브크래프트풍 던전 RPG, 레트로 브라우저 게임.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<style>
+:root{
+  /* 페이지에는 게임 화면 하나만 둔다. UI는 전부 게임 픽셀 격자(--px) 위에 놓고, 그라디언트와 둥근 모서리와 부드러운 그림자는 쓰지 않는다. */
+  --ink:#0d1016; --bone:#efe6ca; --dim:#91876a; --lamp:#f2c45c; --blood:#d0553a; --moss:#8fc79a; --sky:#9fb7d6;
+  --px:2px;
+  --font:"Galmuri11","DungGeunMo","NeoDunggeunmo","D2Coding",monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;background:#000;overflow:hidden}
+body{color:var(--bone);font-family:var(--font);word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:none;user-select:none;-webkit-user-select:none;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0;margin:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+p,h1,h2{margin:0;font-weight:400}
+@keyframes blink{50%{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{position:relative;height:100%}
+.frame{position:absolute;left:0;top:0;width:calc(var(--px)*320);height:calc(var(--px)*192);overflow:hidden;background:var(--ink);font-size:calc(var(--px)*12);line-height:calc(var(--px)*15);outline:0}
+.frame canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:crisp-edges;image-rendering:pixelated}
+.frame :focus-visible{outline:var(--px) solid var(--lamp);outline-offset:var(--px)}
+.box{background:var(--ink);box-shadow:0 0 0 var(--px) var(--bone),0 0 0 calc(var(--px)*2) var(--ink)}
+
+/* 왼쪽 위: 체력과 이성 */
+.hud{position:absolute;left:calc(var(--px)*6);top:calc(var(--px)*6);padding:calc(var(--px)*1) calc(var(--px)*4);white-space:nowrap}
+.hud div{display:flex;align-items:center;gap:calc(var(--px)*4);height:calc(var(--px)*13)}
+.hud b{font-weight:400;min-width:calc(var(--px)*36);text-align:right}
+.bar{position:relative;width:calc(var(--px)*40);height:calc(var(--px)*5);background:repeating-linear-gradient(90deg,#3b4650 0 var(--px),transparent var(--px) calc(var(--px)*2))}
+.bar u{position:absolute;left:0;top:0;height:100%;background:repeating-linear-gradient(90deg,var(--blood) 0 var(--px),transparent var(--px) calc(var(--px)*2))}
+.bar.san u{background:repeating-linear-gradient(90deg,var(--sky) 0 var(--px),transparent var(--px) calc(var(--px)*2))}
+.hud .lv{position:absolute;left:100%;top:0;margin-left:calc(var(--px)*5);color:var(--lamp);text-shadow:var(--px) var(--px) 0 var(--ink)}
+.hud.mad #sanNum{color:var(--blood);animation:jit .4s steps(1) infinite}
+.hud.low #hpNum{color:var(--blood)}
+.hud.hit{box-shadow:0 0 0 var(--px) var(--blood),0 0 0 calc(var(--px)*2) var(--ink)}
+@keyframes jit{50%{transform:translateX(var(--px))}}
+.banner{position:absolute;right:calc(var(--px)*7);top:calc(var(--px)*7);white-space:nowrap;text-shadow:var(--px) var(--px) 0 var(--ink)}
+
+/* 주인공 머리 위에 뜨는 조작 안내 */
+.tip{position:absolute;left:0;top:0;display:flex;align-items:center;gap:calc(var(--px)*3);padding:0 calc(var(--px)*3) 0 calc(var(--px)*2);white-space:nowrap}
+.key{display:inline-block;min-width:calc(var(--px)*9);height:calc(var(--px)*11);line-height:calc(var(--px)*11);padding:0 calc(var(--px)*2);background:var(--bone);color:var(--ink);text-align:center}
+body.touch .key{display:none}
+
+/* 대화창. 전투 메시지도 여기에 나온다 */
+.talk{position:absolute;left:calc(var(--px)*8);right:calc(var(--px)*8);bottom:calc(var(--px)*7);min-height:calc(var(--px)*55);padding:calc(var(--px)*5) calc(var(--px)*8);cursor:pointer}
+.talk.top{bottom:auto;top:calc(var(--px)*46)}
+.talk-name{position:absolute;left:calc(var(--px)*5);top:calc(var(--px)*-13);height:calc(var(--px)*13);line-height:calc(var(--px)*13);padding:0 calc(var(--px)*4);background:var(--bone);color:var(--ink);box-shadow:0 0 0 var(--px) var(--ink)}
+.talk .rest{visibility:hidden}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.roll{display:flex;gap:calc(var(--px)*6);color:var(--dim)}
+.roll b{font-weight:400;color:var(--bone);min-width:calc(var(--px)*14);text-align:right}
+.roll em{font-style:normal}
+.roll[data-ok="1"] em{color:var(--moss)}
+.roll[data-ok="0"] em{color:var(--blood)}
+.opts{display:flex;flex-direction:column;align-items:flex-start}
+.opt,.mi{position:relative;height:calc(var(--px)*15);padding:0 calc(var(--px)*4) 0 calc(var(--px)*10);text-align:left;white-space:nowrap}
+.opt.sel,.mi.sel{color:var(--lamp)}
+.opt.sel::before,.mi.sel::before{content:"";position:absolute;left:calc(var(--px)*3);top:calc(var(--px)*5);width:var(--px);height:var(--px);background:currentColor;
+  box-shadow:0 var(--px),0 calc(var(--px)*2),0 calc(var(--px)*3),0 calc(var(--px)*4),var(--px) var(--px),var(--px) calc(var(--px)*2),var(--px) calc(var(--px)*3),calc(var(--px)*2) calc(var(--px)*2)}
+.more{position:absolute;right:calc(var(--px)*10);bottom:calc(var(--px)*5);width:var(--px);height:var(--px);background:var(--bone);animation:blink 1s steps(1) infinite;
+  box-shadow:var(--px) 0 var(--bone),calc(var(--px)*2) 0 var(--bone),calc(var(--px)*3) 0 var(--bone),calc(var(--px)*4) 0 var(--bone),var(--px) var(--px) var(--bone),calc(var(--px)*2) var(--px) var(--bone),calc(var(--px)*3) var(--px) var(--bone),calc(var(--px)*2) calc(var(--px)*2) var(--bone)}
+
+/* 메뉴: 전투 명령, 소지품, 직업 선택이 모두 같은 목록을 쓴다 */
+.menu{position:absolute;padding:calc(var(--px)*3) calc(var(--px)*2)}
+.menu-title{padding:0 calc(var(--px)*4);color:var(--dim);white-space:nowrap}
+.mi{display:flex;justify-content:space-between;gap:calc(var(--px)*6);width:100%}
+.mi i{font-style:normal;color:var(--dim)}
+.mi.off{color:#5c636b}
+.mi.off i{color:#4a5058}
+.mi.sel.off{color:#8d7f52}
+.menu.cmd{right:calc(var(--px)*8);bottom:calc(var(--px)*7);width:calc(var(--px)*72)}
+.menu.sub{right:calc(var(--px)*8);bottom:calc(var(--px)*7);width:calc(var(--px)*172)}
+.menu.bag{right:calc(var(--px)*8);top:calc(var(--px)*8);width:calc(var(--px)*136)}
+.menu.pick{left:calc(var(--px)*8);top:calc(var(--px)*8);width:calc(var(--px)*100)}
+.menu.cont{left:calc(var(--px)*80);top:calc(var(--px)*134);width:calc(var(--px)*160);z-index:2}
+.menu.end{left:calc(var(--px)*16);bottom:calc(var(--px)*10);width:calc(var(--px)*150);z-index:2;animation:late 1.1s steps(1) both}
+.hint{position:absolute;left:calc(var(--px)*8);right:calc(var(--px)*8);bottom:calc(var(--px)*7);min-height:calc(var(--px)*36);padding:calc(var(--px)*3) calc(var(--px)*6)}
+.hint.cmd{right:calc(var(--px)*88);min-height:calc(var(--px)*51)}
+.hint.sub{right:calc(var(--px)*188);min-height:calc(var(--px)*51)}
+.sheet{position:absolute;left:calc(var(--px)*8);top:calc(var(--px)*8);width:calc(var(--px)*160);padding:calc(var(--px)*3) calc(var(--px)*6);line-height:calc(var(--px)*13)}
+.sheet.pick{left:calc(var(--px)*116);top:calc(var(--px)*8);width:calc(var(--px)*196)}
+.sheet p{display:flex;justify-content:space-between;gap:calc(var(--px)*6)}
+.sheet p > *{white-space:nowrap}
+.sheet .wide{display:block}
+.sheet .tag{color:var(--lamp)}
+.sheet i{font-style:normal;color:var(--dim)}
+
+/* 타이틀과 결말 */
+.title{position:absolute;inset:0;cursor:pointer}
+.title > *{position:absolute;left:0;white-space:nowrap;text-shadow:var(--px) var(--px) 0 #000}
+.title h1{top:calc(var(--px)*92);font:700 calc(var(--px)*36)/1 var(--font);text-shadow:calc(var(--px)*3) calc(var(--px)*3) 0 #000}
+.title .when{top:calc(var(--px)*72);color:var(--lamp)}
+.title .start{top:calc(var(--px)*140);animation:blink 1.1s steps(1) infinite}
+.title .seen{top:calc(var(--px)*158);color:var(--dim)}
+.title .keys{top:calc(var(--px)*174);color:var(--dim)}
+.title.asking .start,.title.asking .seen{visibility:hidden}
+.endcard{position:absolute;inset:0;display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--px)*7);padding:calc(var(--px)*16) calc(var(--px)*16) 0;background:#000;animation:dusk .9s steps(4) both}
+.endcard > *{animation:late 1.1s steps(1) both}
+.endcard h2{font:700 calc(var(--px)*36)/1 var(--font)}
+.endcard.over h2{font-size:calc(var(--px)*24);color:var(--blood)}
+.endcard .sub{color:var(--lamp)}
+.endcard .stat{color:var(--dim)}
+@keyframes dusk{from{background:rgba(0,0,0,0)}}
+@keyframes late{0%,75%{visibility:hidden}}
+
+/* 터치 조작부: 게임 화면 밖 */
+.pad{position:absolute;left:0;right:0;bottom:16px;display:none;justify-content:space-between;align-items:flex-end;padding:0 18px;font-size:24px;line-height:1;pointer-events:none;-webkit-touch-callout:none}
+body.touch .pad{display:flex}
+.pad > *{pointer-events:auto}
+.stick{position:relative;width:116px;height:116px;background:var(--ink);box-shadow:0 0 0 2px #53626e;touch-action:none}
+.knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;background:var(--bone);transform:translate(var(--kx,0px),var(--ky,0px))}
+.pad-btns{display:flex;align-items:flex-end;gap:10px}
+.pbtn{width:78px;height:78px;background:var(--ink);box-shadow:0 0 0 2px var(--bone);touch-action:none}
+.pbtn.alt{width:58px;height:58px;color:var(--dim);box-shadow:0 0 0 2px var(--dim)}
+.pbtn:active{background:var(--bone);color:var(--ink)}
+.pad.over{opacity:.75}
+</style>
+<div class="app" id="app">
+  <div class="frame" id="frame" tabindex="-1">
+    <canvas id="view" width="320" height="192" role="img" aria-label="등불을 든 주인공이 어두운 도서관 지하를 걷는 탑다운 게임 화면"></canvas>
+
+    <div class="hud box" id="hud" hidden>
+      <div><span>체력</span><span class="bar"><u id="hpFill"></u></span><b id="hpNum"></b></div>
+      <div><span>이성</span><span class="bar san"><u id="sanFill"></u></span><b id="sanNum"></b></div>
+      <span class="lv" id="hudLv"></span>
+    </div>
+    <p class="banner" id="banner" hidden></p>
+    <div class="tip box" id="tip" hidden><span class="key">E</span><span id="tipText"></span></div>
+
+    <div class="talk box" id="talk" hidden>
+      <span class="talk-name" id="talkName" hidden></span>
+      <p aria-hidden="true"><span id="talkShown"></span><span class="rest" id="talkRest"></span></p>
+      <p class="sr" id="talkSr" aria-live="polite"></p>
+      <p class="roll" id="roll" hidden><span id="rollLabel"></span><b id="rollNum">00</b><span id="rollVs"></span><em id="rollOut"></em></p>
+      <div class="opts" id="opts" hidden>
+        <button class="opt" id="opt0" type="button"></button>
+        <button class="opt" id="opt1" type="button"></button>
+        <button class="opt" id="opt2" type="button"></button>
+        <button class="opt" id="opt3" type="button"></button>
+      </div>
+      <i class="more" id="more" hidden></i>
+    </div>
+
+    <div class="sheet box" id="sheet" hidden></div>
+    <div class="menu box" id="menu" hidden><p class="menu-title" id="menuTitle" hidden></p><div id="menuList"></div></div>
+    <p class="hint box" id="hint" hidden></p>
+
+    <div class="title" id="title">
+      <p class="when cx">1928년, 미스캐토닉 대학 도서관 지하</p>
+      <h1 class="cx">금서고의 밤</h1>
+      <p class="start cx" id="startLine">E 키를 눌러 시작</p>
+      <p class="seen cx" id="seenLine" hidden></p>
+      <p class="keys cx" id="keysLine">이동 WASD, 결정 E, 취소와 메뉴 X, 등불 Q</p>
+    </div>
+
+    <div class="endcard" id="endcard" hidden>
+      <h2 id="endTitle"></h2>
+      <p class="sub" id="endSub"></p>
+      <p id="endText"></p>
+      <p class="stat" id="endStat"></p>
+    </div>
+  </div>
+
+  <div class="pad" id="pad">
+    <div class="stick" id="stick" aria-label="이동 스틱"><div class="knob"></div></div>
+    <div class="pad-btns">
+      <button class="pbtn alt" id="padLamp" type="button">등불</button>
+      <button class="pbtn alt" id="padB" type="button">메뉴</button>
+      <button class="pbtn" id="padA" type="button">결정</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* 금서고의 밤: 크툴루 신화 던전 RPG
+   Unity 프로젝트 폴더와 같은 순서로 나눴다.
+     Core → Scripts/Core            Sanity, Dice. 화면과 무관한 순수 로직이라 C#으로 그대로 옮길 수 있다.
+     Data → ScriptableObject, JSON  직업, 장비, 기술, 적, 방 배치, 대사.
+     Game → Scripts/Player, World, Battle   이동과 충돌, 맵 위의 적, 턴제 전투, 성장.
+     Art  → Sprites                 글자로 찍은 도트 스프라이트와 배경.
+     View → 씬 렌더링               캔버스. 장면을 그린 뒤 픽셀 단위로 조명을 입힌다.
+     UI   → Canvas UI               대화창, 메뉴, 체력·이성 표시.
+   콘솔에서 game.state 로 상태를 들여다볼 수 있다. */
+(() => {
+'use strict';
+
+/* ═══════════ Core ═══════════ */
+class Sanity {
+  constructor(max, current = max) { this.max = max; this.current = current; }
+  // d100 판정: roll <= stat 이면 성공 (C# 버전의 Check와 같다)
+  check(roll, stat, lossOnFail, lossOnSuccess = 0) {
+    const success = roll <= stat;
+    this.lose(success ? lossOnSuccess : lossOnFail);
+    return success;
+  }
+  lose(amount) { this.current = Math.max(0, this.current - amount); }
+  get isInsane() { return this.current <= this.max / 2; }
+}
+
+const Dice = {
+  d(sides) { return 1 + Math.floor(Math.random() * sides); },
+  roll(expr) {                                   // '1d6', '2d6+3', '2'
+    const m = /^(\d+)d(\d+)([+-]\d+)?$/.exec(expr);
+    if (!m) return Number(expr) || 0;
+    let sum = +(m[3] || 0);
+    for (let i = 0; i < +m[1]; i++) sum += this.d(+m[2]);
+    return sum;
+  },
+};
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pad2 = n => String(n).padStart(2, '0');
+// 조사 고르기. a는 받침이 있을 때(이, 을, 은, 과), b는 없을 때(가, 를, 는, 와)
+const jong = w => { const c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 : 0; };
+const josa = (w, a, b) => w + (jong(w) ? a : b);
+const ro = w => w + (jong(w) && jong(w) !== 8 ? '으로' : '로');
+function weighted(list) { let r = Math.random() * list.reduce((s, m) => s + m.w, 0); for (const m of list) { r -= m.w; if (r < 0) return m; } return list[list.length - 1]; }
+
+/* ═══════════ Data ═══════════ */
+const W = 320, H = 192;                                   // 게임 화면 해상도
+const ROOM = { x0: 16, y0: 32, x1: 304, y1: 176 };        // 걸을 수 있는 바닥
+const PLAYER_SPEED = 78, REACH = 9;
+const EXP_AT = [0, 15, 40, 80, 135, 200, 280];            // 레벨 n+1이 되는 데 필요한 누적 경험치
+
+const CLASSES = {
+  scholar: { name: '조교', blurb: '하퍼 교수의 조교. 몸은 약하지만 금서의 구절을 쓸 줄 안다.', hp: 24, san: 64, str: 4, dex: 6, int: 10,
+    weapon: 'knife', skills: { 1: ['analyze', 'verse'], 3: ['ward'], 5: ['flare'] }, items: { bandage: 2, whiskey: 1 },
+    intro: ['하퍼 교수님이 사흘째 연구실에 안 나오셨다.', '마지막으로 본 사람 말로는 지하 금서고 열쇠를 들고 내려가셨다고 한다.', '조교인 내가 내려가 볼 수밖에 없다.'] },
+  janitor: { name: '수위', blurb: '도서관 야간 수위. 힘이 세고 잘 버틴다. 쇠지레를 들고 다닌다.', hp: 32, san: 50, str: 9, dex: 5, int: 5,
+    weapon: 'crowbar', skills: { 1: ['smash'], 3: ['brace'], 5: ['sweep'] }, items: { bandage: 3 },
+    intro: ['밤마다 지하에서 뭔가 긁는 소리가 난다는 말이 돌았다.', '금서고 열쇠는 하퍼 교수가 사흘 전에 가져가서 돌려주지 않았다.', '야간 순찰은 내 일이니 내려가 봐야 한다.'] },
+  sleuth: { name: '탐정', blurb: '교수 부인이 고용한 사립 탐정. 빠르고 리볼버를 쓴다. 탄약은 아껴야 한다.', hp: 25, san: 56, str: 6, dex: 9, int: 7,
+    weapon: 'revolver', ammo: 12, skills: { 1: ['aim'], 3: ['feint'], 5: ['fan'] }, items: { bandage: 2 },
+    intro: ['하퍼 부인이 사흘째 연락이 끊긴 남편을 찾아 달라고 했다.', '교수의 마지막 행선지는 대학 도서관 지하 금서고다.', '선금은 이미 받았으니 내려가 볼 수밖에 없다.'] },
+};
+// 레벨이 오를 때마다 늘어나는 능력치
+const GROW = {
+  scholar: n => ({ hp: 3, san: 3, int: 1, dex: n % 2 ? 0 : 1, str: n % 2 ? 1 : 0 }),
+  janitor: n => ({ hp: 5, san: 2, str: 1, dex: n % 2 ? 1 : 0, int: n % 3 ? 0 : 1 }),
+  sleuth:  n => ({ hp: 4, san: 2, dex: 1, str: n % 2 ? 0 : 1, int: n % 2 ? 1 : 0 }),
+};
+
+const GEAR = {
+  knife:    { slot: 'weapon', name: '편지 칼', dmg: '1d4', acc: 5, text: '끝이 뾰족한 편지 칼. 없는 것보다는 낫다.' },
+  crowbar:  { slot: 'weapon', name: '쇠지레', dmg: '1d6+1', acc: 0, text: '묵직한 쇠지레. 잠긴 것을 뜯을 때도 쓴다.' },
+  hatchet:  { slot: 'weapon', name: '손도끼', dmg: '1d8+1', acc: -5, text: '장작 패던 손도끼. 조금 빗나가기 쉽다.' },
+  revolver: { slot: 'weapon', name: '리볼버', dmg: '1d10+1', acc: 10, gun: true, text: '38구경 리볼버. 쏠 때마다 탄약이 한 발 든다.' },
+  dagger:   { slot: 'weapon', name: '의식용 단검', dmg: '1d8+3', acc: 5, curse: 1, text: '교수가 쥐고 있던 단검. 벨 때마다 이성이 1 깎인다.' },
+  coat:     { slot: 'armor', name: '두꺼운 외투', def: 1, text: '누가 벗어 두고 간 겨울 외투. 방어 1.' },
+  apron:    { slot: 'armor', name: '가죽 앞치마', def: 2, text: '제본실에서 쓰던 두꺼운 가죽 앞치마. 방어 2.' },
+  charm:    { slot: 'charm', name: '돌 부적', ward: 1, text: '별 모양이 새겨진 돌. 이성이 깎일 때마다 1씩 덜 깎인다.' },
+};
+const ITEMS = {
+  bandage:  { name: '붕대', text: '체력을 12 회복한다.', hp: 12 },
+  medkit:   { name: '구급상자', text: '체력을 30 회복한다.', hp: 30 },
+  whiskey:  { name: '위스키', text: '한 모금 마시면 이성이 12 돌아온다.', san: 12 },
+  firebomb: { name: '등유병', text: '전투 중에 던지면 적 전체가 불에 탄다.', battle: true },
+  gateKey:  { name: '수문 열쇠', text: '저수조 안쪽 철문의 열쇠.', key: true },
+};
+// san: 쓸 때 드는 이성, cd: 다시 쓸 때까지 걸리는 턴, ammo: 드는 탄약
+const SKILLS = {
+  analyze: { name: '약점 간파', cd: 3, target: 'one', text: '적 하나를 살핀다. 3턴 동안 그 적이 받는 피해가 늘어난다.' },
+  verse:   { name: '쇠약의 구절', san: 3, target: 'one', text: '금서의 구절로 적 하나를 쇠약하게 한다. 빗나가지 않는다.' },
+  ward:    { name: '보호의 원', san: 3, target: 'self', text: '3턴 동안 받는 피해와 이성 손실이 줄어든다.' },
+  flare:   { name: '별빛', san: 7, target: 'all', text: '적 전체를 태우는 구절을 읊는다.' },
+  smash:   { name: '강타', cd: 2, target: 'one', text: '크게 휘두른다. 빗나가기 쉽지만 맞으면 아프다.' },
+  brace:   { name: '버티기', cd: 4, target: 'self', text: '체력을 조금 회복하고 2턴 동안 피해를 절반만 받는다.' },
+  sweep:   { name: '휩쓸기', cd: 3, target: 'all', text: '적 전체를 한 번에 후려친다.' },
+  aim:     { name: '조준 사격', ammo: 1, gun: true, target: 'one', text: '숨을 고르고 쏜다. 잘 맞고 급소에 자주 맞는다.' },
+  feint:   { name: '눈속임', cd: 3, target: 'one', text: '적 하나의 주의를 돌려 한 턴을 날리게 한다.' },
+  fan:     { name: '연사', ammo: 3, gun: true, target: 'all', text: '세 발을 연달아 쏜다.' },
+  sign:    { name: '옛 표식', san: 7, target: 'one', text: '허공에 표식을 긋는다. 사람이 아닌 것에게 특히 잘 듣는다.' },
+};
+// moves의 w는 고를 확률의 비중. san: [성공 시 손실, 실패 시 손실]. first: 처음 봤을 때의 이성 판정.
+const FOES = {
+  rats:    { name: '큰 쥐', unit: '마리', hp: 6, dex: 7, def: 0, exp: 5, speed: 58, see: 58, weak: 'fire',
+    moves: [{ w: 1, hit: 55, dmg: '1d3', text: '큰 쥐가 달려들어 문다.' }], drop: [['bandage', 0.15]] },
+  cultist: { name: '광신도', unit: '명', hp: 16, dex: 6, def: 0, exp: 13, speed: 50, see: 68, human: true,
+    moves: [{ w: 7, hit: 60, dmg: '1d6', text: '광신도가 단검을 휘두른다.' }, { w: 3, san: ['0', '1d4'], text: '광신도가 알 수 없는 말을 읊는다.' }], drop: [['whiskey', 0.35], ['bandage', 0.35]] },
+  ghoul:   { name: '구울', unit: '마리', hp: 26, dex: 7, def: 1, exp: 22, speed: 62, see: 62, first: ['0', '1d5'],
+    moves: [{ w: 7, hit: 60, dmg: '1d6+1', text: '구울이 손톱으로 할퀸다.' }, { w: 3, hit: 50, dmg: '1d8', leech: 3, text: '구울이 달려들어 물어뜯는다.' }], drop: [['bandage', 0.5]] },
+  fishman: { name: '어인', unit: '마리', hp: 32, dex: 5, def: 2, exp: 30, speed: 46, see: 60, first: ['0', '1d5'], weak: 'fire',
+    moves: [{ w: 7, hit: 58, dmg: '1d8+1', text: '어인이 물갈퀴 달린 손으로 후려친다.' }, { w: 3, san: ['0', '1d4'], text: '어인이 목 깊은 곳에서 끓는 소리를 낸다.' }], drop: [['medkit', 0.3], ['whiskey', 0.3]] },
+  harper:  { name: '하퍼 교수', unit: '명', hp: 70, dex: 7, def: 1, exp: 80, boss: true, first: ['1', '1d6'],
+    moves: [{ w: 6, hit: 64, dmg: '1d8+2', text: '교수의 팔이 채찍처럼 늘어나 후려친다.' }, { w: 4, san: ['1', '1d6'], text: '교수가 번역한 구절을 읊는다.' }],
+    rage: { at: 0.5, heal: 8, atk: 2, text: '교수의 몸이 풀어지듯 부풀어 오른다.' } },
+  thing:   { name: '이름 없는 것', unit: '마리', hp: 116, dex: 4, def: 2, exp: 0, boss: true, first: ['1', '1d6'], weak: 'fire', reach: 22,
+    moves: [{ w: 5, hit: 62, dmg: '2d6+1', text: '검은 덩어리가 덮쳐 온다.' }, { w: 3, san: ['1', '1d6'], text: '수십 개의 눈이 한꺼번에 이쪽을 본다.' }, { w: 2, hit: 50, dmg: '2d6+3', text: '촉수가 다리를 감아 바닥에 내리친다.' }],
+    rage: { at: 0.4, heal: 15, atk: 0, text: '덩어리가 흩어졌다가 다시 뭉친다.' } },
+};
+
+// 방. objs의 x, y, w, h는 바닥을 차지하는 면적. solid면 통과할 수 없고, act가 있으면 조사할 수 있다. glow는 [x 오프셋, y 오프셋, 반경, 찬 빛 여부].
+const ROOMS = {
+  hall: { name: '지하 1층 열람실', floor: 'wood', wall: 'brick',
+    objs: [
+      { id: 'hallShelfL', kind: 'shelf', name: '서가', x: 32, y: 32, w: 96, h: 16, solid: true, act: '조사', on: 'hallShelfL' },
+      { id: 'hallShelfR', kind: 'shelf', name: '서가', x: 192, y: 32, w: 96, h: 16, solid: true, act: '조사', on: 'plainShelf', gap: [236, 254] },
+      { id: 'hallDesk', kind: 'desk', name: '책상', x: 48, y: 84, w: 48, h: 22, solid: true, act: '조사', on: 'hallDesk', glow: [40, 2, 34] },
+      { id: 'hallStove', kind: 'stove', name: '난로', x: 232, y: 90, w: 16, h: 10, solid: true, act: '쉬기', on: 'hallStove', glow: [8, -4, 34] },
+      { id: 'hallTable', kind: 'table', x: 256, y: 150, w: 28, h: 14, solid: true, glow: [21, -9, 25] },
+      { id: 'c_hall', kind: 'chest', name: '상자', x: 122, y: 152, w: 14, h: 8, solid: true, act: '열기', loot: [['whiskey', 1]] },
+      { id: 'hallPile', kind: 'pile', x: 204, y: 62, w: 16, h: 10, solid: true },
+    ],
+    exits: [{ side: 'N', at: 160, style: 'door', go: 'hallDoor' }, { side: 'E', at: 120, to: 'stacks', x: 24, y: 123, dir: 'right' }],
+    foes: [] },
+  stacks: { name: '지하 1층 안쪽 서고', floor: 'wood', wall: 'brick',
+    enter: ['서고 안쪽에서 뭔가 돌아다니는 소리가 난다.', '등불을 가리고 등 뒤로 다가가면 들키지 않을 것 같다. 이쪽을 못 본 놈은 먼저 칠 수 있다.'],
+    objs: [
+      { id: 'stShelfL', kind: 'shelf', name: '서가', x: 32, y: 32, w: 96, h: 16, solid: true, act: '조사', on: 'plainShelf' },
+      { id: 'stShelfR', kind: 'shelf', name: '서가', x: 192, y: 32, w: 96, h: 16, solid: true, act: '조사', on: 'secretShelf' },
+      { id: 'caseA', kind: 'case', x: 56, y: 96, w: 72, h: 12, solid: true },
+      { id: 'caseB', kind: 'case', x: 160, y: 96, w: 72, h: 12, solid: true },
+      { id: 'c_stacks', kind: 'chest', name: '상자', x: 24, y: 62, w: 14, h: 8, solid: true, act: '열기', loot: [['hatchet', 1], ['bandage', 1], ['bullets', 1, 'sleuth']] },
+      { id: 'stCandle', kind: 'candle', x: 148, y: 56, w: 6, h: 4, solid: true, glow: [3, -10, 28] },
+      { id: 'stCrateA', kind: 'crate', x: 286, y: 116, w: 14, h: 10, solid: true },
+      { id: 'stCrateB', kind: 'crate', x: 236, y: 162, w: 14, h: 10, solid: true },
+      { id: 'hatch', kind: 'hatch', name: '쇠창살 뚜껑', x: 262, y: 140, w: 18, h: 14, act: '살펴보기', on: 'hatch' },
+      { id: 'stPile', kind: 'pile', x: 96, y: 152, w: 16, h: 10, solid: true },
+    ],
+    exits: [{ side: 'W', at: 120, to: 'hall', x: 296, y: 123, dir: 'left' }],
+    foes: [
+      { id: 's1', party: ['rats', 'rats'], x: 176, y: 146, roam: 36 },
+      { id: 's2', party: ['rats', 'rats', 'rats'], x: 78, y: 66, roam: 20 },
+      { id: 's3', party: ['cultist'], x: 236, y: 132, roam: 20 },
+    ] },
+  sewer: { name: '지하 2층 옛 배수로', floor: 'stone', wall: 'rough',
+    enter: ['공기가 축축하고 비리다. 도서관 밑에 이런 곳이 있는 줄은 몰랐다.'],
+    water: [[16, 92, 56, 22], [100, 92, 112, 22], [240, 92, 64, 22]], bridges: [[72, 92, 28, 22], [212, 92, 28, 22]],
+    objs: [
+      { id: 'ladder', kind: 'ladder', name: '사다리', x: 254, y: 28, w: 16, h: 8, act: '올라가기', on: 'ladderUp' },
+      { id: 'scrawl', kind: 'scrawl', name: '벽', x: 112, y: 28, w: 28, h: 8, act: '읽기', on: 'scrawl' },
+      { id: 'c_sewer', kind: 'chest', name: '상자', x: 26, y: 152, w: 14, h: 8, solid: true, act: '열기', locked: true, loot: [['coat', 1], ['bandage', 2], ['bullets', 1, 'sleuth']] },
+      { id: 'swBarrelA', kind: 'barrel', x: 28, y: 46, w: 12, h: 8, solid: true },
+      { id: 'swBarrelB', kind: 'barrel', x: 44, y: 50, w: 12, h: 8, solid: true },
+      { id: 'swCrate', kind: 'crate', x: 150, y: 152, w: 14, h: 10, solid: true },
+      { id: 'swSconce', kind: 'sconce', x: 290, y: 14, w: 4, h: 4, glow: [2, 22, 36] },
+    ],
+    exits: [{ side: 'E', at: 146, to: 'cistern', x: 24, y: 149, dir: 'right' }],
+    foes: [
+      { id: 'w1', party: ['rats', 'rats'], x: 64, y: 72, roam: 24 },
+      { id: 'w2', party: ['ghoul'], x: 228, y: 142, roam: 28 },
+      { id: 'w3', party: ['ghoul', 'rats'], x: 72, y: 146, roam: 22 },
+    ] },
+  cistern: { name: '지하 2층 저수조', floor: 'stone', wall: 'rough',
+    enter: ['넓은 저수조다. 물이 시커멓고, 가끔 안에서 뭔가 움직인다.'],
+    water: [[108, 86, 104, 44]], pool: true,
+    objs: [
+      { id: 'tome', kind: 'lectern', name: '받침대', x: 34, y: 52, w: 16, h: 10, solid: true, act: '조사', on: 'tome' },
+      { id: 'pilA', kind: 'pillar', x: 84, y: 66, w: 14, h: 10, solid: true },
+      { id: 'pilB', kind: 'pillar', x: 222, y: 66, w: 14, h: 10, solid: true },
+      { id: 'pilC', kind: 'pillar', x: 84, y: 142, w: 14, h: 10, solid: true },
+      { id: 'pilD', kind: 'pillar', x: 222, y: 142, w: 14, h: 10, solid: true },
+      { id: 'brzA', kind: 'brazier', x: 126, y: 44, w: 10, h: 6, solid: true, glow: [5, -8, 32] },
+      { id: 'brzB', kind: 'brazier', x: 184, y: 44, w: 10, h: 6, solid: true, glow: [5, -8, 32] },
+      { id: 'c_cistern', kind: 'chest', name: '상자', x: 280, y: 162, w: 14, h: 8, solid: true, act: '열기', loot: [['apron', 1], ['firebomb', 2]] },
+    ],
+    exits: [{ side: 'W', at: 146, to: 'sewer', x: 296, y: 149, dir: 'left' }, { side: 'N', at: 160, style: 'gate', lock: 'gate', to: 'camp', x: 160, y: 170, dir: 'up' }],
+    foes: [
+      { id: 'c1', party: ['fishman'], x: 56, y: 106, roam: 24 },
+      { id: 'c2', party: ['cultist', 'cultist'], x: 160, y: 64, roam: 8, loot: ['gateKey'] },
+      { id: 'c3', party: ['fishman', 'rats'], x: 258, y: 150, roam: 18 },
+    ] },
+  camp: { name: '지하 3층 제단 앞', floor: 'stone', wall: 'rough',
+    enter: ['누가 여기서 지낸 흔적이 있다. 야전침대와 난로, 빈 통조림이 보인다.'],
+    objs: [
+      { id: 'campStove', kind: 'stove', name: '난로', x: 56, y: 72, w: 16, h: 10, solid: true, act: '쉬기', on: 'campStove', glow: [8, -4, 34] },
+      { id: 'campCot', kind: 'cot', x: 26, y: 122, w: 28, h: 12, solid: true },
+      { id: 'campNotes', kind: 'table', name: '탁자', x: 244, y: 82, w: 28, h: 14, solid: true, act: '조사', on: 'campNotes', glow: [21, -9, 25] },
+      { id: 'c_camp', kind: 'chest', name: '상자', x: 278, y: 152, w: 14, h: 8, solid: true, act: '열기', loot: [['medkit', 1], ['whiskey', 1], ['bullets', 1, 'sleuth']] },
+      { id: 'cpCrate', kind: 'crate', x: 78, y: 128, w: 14, h: 10, solid: true },
+      { id: 'cpBarrel', kind: 'barrel', x: 250, y: 150, w: 12, h: 8, solid: true },
+    ],
+    exits: [{ side: 'S', at: 160, to: 'cistern', x: 160, y: 46, dir: 'down' }, { side: 'N', at: 160, style: 'arch', need: 'dead_harper', to: 'altar', x: 160, y: 170, dir: 'up' }],
+    foes: [{ id: 'harper', party: ['harper'], x: 160, y: 58, still: true, talk: 'harperTalk', after: 'harperDead', loot: ['dagger'] }] },
+  altar: { name: '지하 3층 제단', floor: 'stone', wall: 'rough', sigil: true,
+    enter: ['바닥에 커다란 원이 그려져 있고, 한가운데가 시커멓게 젖어 있다.'],
+    objs: [
+      { id: 'altar', kind: 'altar', name: '제단', x: 138, y: 42, w: 44, h: 14, solid: true, act: '살펴보기', on: 'altarBook', glow: [22, -8, 30, true] },
+      { id: 'alBrzA', kind: 'brazier', x: 56, y: 62, w: 10, h: 6, solid: true, glow: [5, -8, 30] },
+      { id: 'alBrzB', kind: 'brazier', x: 254, y: 62, w: 10, h: 6, solid: true, glow: [5, -8, 30] },
+      { id: 'alBrzC', kind: 'brazier', x: 56, y: 152, w: 10, h: 6, solid: true, glow: [5, -8, 30] },
+      { id: 'alBrzD', kind: 'brazier', x: 254, y: 152, w: 10, h: 6, solid: true, glow: [5, -8, 30] },
+    ],
+    exits: [{ side: 'S', at: 160, to: 'camp', x: 160, y: 46, dir: 'down' }],
+    foes: [{ id: 'thing', party: ['thing'], x: 160, y: 116, still: true, talk: 'thingRise', after: 'thingDead' }] },
+};
+const SIGIL = { x: 160, y: 112, r: 44 };
+
+// 대사 한 쪽. check가 있으면 그 쪽에서 판정을 하고 결과에 따라 pass나 fail 대사가 이어진다. choices가 있으면 선택지를 띄운다.
+// 판정이 붙는 쪽은 두 줄 안에 들어가게 쓴다(셋째 줄에 판정 결과가 나온다).
+const page = (name, text, extra) => Object.assign({ name, text }, extra);
+const lines = (name, ...texts) => texts.map(t => page(name, t));
+const TEXT = {
+  stuck: lines('', '계단을 다 내려오자 등 뒤에서 문이 닫혔다. 손잡이가 돌아가지 않는다.'),
+  doorStuck: lines('문', '문이 꿈쩍도 안 한다. 밖에서 잠근 것도 아닌데 이상하다.'),
+  leaveAsk: [page('문', '손잡이가 돌아간다. 지금 올라가면 아래에 있는 것은 그대로 남는다.', { choices: ['올라간다', '남는다'], pick: i => { if (!i) finale('flee'); } })],
+  hallDesk: lines('책상', '책상에 교수의 연구 노트가 있다.', '"번역은 끝났다. 서고 안쪽 배수로 아래에 옛 제단이 있다. 오늘 밤 거기서 읽어 볼 생각이다."', '그 아래에 급하게 휘갈긴 글씨가 있다. "쥐들이 이상하다."'),
+  hallShelfL: lines('서가', '대출 장부가 끼워져 있다. 맨 끝 줄에 『네크로노미콘』 라틴어판, 열람자 하퍼라고 적혀 있다.', '반납 칸은 비어 있다.'),
+  plainShelf: lines('서가', '향토사 자료가 꽂힌 서가다. 볼 만한 건 없다.'),
+  hatchClosed: [page('뚜껑', '바닥에 쇠창살 뚜껑이 있다. 아래에서 물소리와 비린내가 올라온다.',
+    { choices: ['힘으로 든다 (근력)', '경첩을 살핀다 (지능)', '그만둔다'], pick: i => { if (i < 2) say([TEXT.hatchTry[i]]); } })],
+  hatchTry: [
+    page('뚜껑', '창살을 잡고 힘껏 당긴다.', { check: { stat: 'str', bonus: 10, label: '근력' }, pass: '뚜껑이 열렸다. 사다리가 아래로 이어진다.', fail: '꿈쩍도 안 한다. 손바닥만 벗겨졌다.', onPass: () => { S.flags.hatch = true; }, onFail: () => hurt(2) }),
+    page('뚜껑', '경첩 핀이 녹슬었다. 등불 손잡이로 핀을 밀어내 본다.', { check: { stat: 'int', bonus: 5, label: '지능' }, pass: '핀이 빠지면서 뚜껑이 열렸다. 사다리가 아래로 이어진다.', fail: '핀이 헛돈다. 손가락만 찧었다.', onPass: () => { S.flags.hatch = true; }, onFail: () => hurt(2) }),
+  ],
+  hatchCrowbar: lines('뚜껑', '쇠지레를 틈에 끼워 젖히자 뚜껑이 열렸다. 사다리가 아래로 이어진다.'),
+  hatchOpen: [page('뚜껑', '뚜껑이 열려 있다. 사다리가 아래로 이어진다.', { choices: ['내려간다', '그만둔다'], pick: i => { if (!i) goRoom('sewer', 262, 46, 'down'); } })],
+  shelfTried: lines('서가', '아까 더듬어 본 곳이다. 지금은 더 찾을 자신이 없다.'),
+  shelfSearch: [page('서가', '이 서가만 먼지가 덜 쌓였다. 책 뒤를 더듬어 본다.', { check: { stat: 'int', bonus: 10, label: '관찰' },
+    pass: '책 뒤에 작은 상자가 있었다. 별 모양이 새겨진 돌이 들어 있다.', fail: '아무것도 손에 걸리지 않는다.',
+    onPass: () => { S.flags.charm = true; give('charm'); if (!S.p.charm) S.p.charm = 'charm'; }, onFail: () => { S.flags.shelfTry = S.p.lv; } })],
+  scrawl: lines('벽', '벽에 손톱으로 긁은 글씨가 있다.', '"그분이 문을 열었다. 물이 차오른다."', '아래로 갈수록 글씨가 뭉개져서 읽을 수 없다.'),
+  tomeAsk: [
+    page('받침대', '받침대에 얇은 책이 펼쳐져 있다. 여백에 교수의 글씨로 주석이 달려 있다.'),
+    page('받침대', '"표식을 그으면 저것들이 물러난다. 다만 한 번 읽으면 잊을 수 없다."', { choices: ['읽는다', '덮어 둔다'], pick: i => { if (!i) say(TEXT.tomeRead); } }),
+  ],
+  tomeRead: [page('받침대', '첫 장을 읽었다. 손이 저절로 허공에 무언가를 긋는다.', { check: { san: ['0', '1d6'] },
+    pass: '옛 표식을 익혔다. 머리가 지끈거리지만 견딜 만하다. 이성의 최대치가 4 줄었다.', fail: '옛 표식을 익혔다. 눈을 감아도 그 모양이 보인다. 이성의 최대치가 4 줄었다.',
+    onPass: () => learnSign(), onFail: () => learnSign() })],
+  tomeDone: lines('받침대', '다시 읽을 필요는 없다. 이미 머릿속에 박혀 있다.'),
+  gateLocked: lines('철문', '철문이 잠겨 있다. 문 앞을 지키던 광신도들이 열쇠를 갖고 있을 것 같다.'),
+  gateOpen: lines('철문', '수문 열쇠로 철문을 열었다.'),
+  harperBlocks: lines('', '교수가 문 앞을 막고 서 있다.'),
+  campNotes: lines('탁자', '탁자에 교수의 메모가 흩어져 있다.', '"사흘째 잠을 못 잤다. 아래에서 부르는 소리가 점점 또렷해진다."', '"누가 내려오면 막아야 한다. 아직 다 읽지 못했다."'),
+  harperTalk: [page('하퍼 교수', '자네도 들으러 왔나? 조금만 기다리게. 곧 끝나네.'), page('', '교수의 오른팔이 있어야 할 자리에서 검은 것이 꿈틀거린다.'), page('하퍼 교수', '방해하면 안 되네. 아직 마지막 장이 남았어.')],
+  harperDead: lines('', '교수였던 것이 바닥에 흩어진다. 쥐고 있던 단검이 굴러떨어졌다.', '안쪽 문 너머에서 물이 끓는 소리가 난다.'),
+  thingRise: lines('', '원 한가운데에서 검은 덩어리가 솟아오른다. 눈이 수십 개 달려 있다.'),
+  thingDead: lines('', '덩어리가 흩어져 바닥으로 스며든다.', '제단 위의 책은 아직 펼쳐져 있다.'),
+  finalAsk: [page('제단', '제단 위에 『네크로노미콘』이 펼쳐져 있다. 덮으면 끝난다. 그런데 펼쳐진 쪽이 자꾸 눈에 들어온다.',
+    { choices: ['책을 덮는다', '읽는다'], pick: i => { if (!i) return finale('seal'); say(TEXT.finalRead, () => finale(S.p.san <= S.p.sanMax / 2 ? 'claimed' : 'insight')); } })],
+  finalRead: [page('네크로노미콘', '첫 줄을 읽었고 둘째 줄도 읽었다. 멈출 수가 없다.', { check: { san: ['1d6', '2d10'] }, pass: '끝까지 읽고 나서 내 손으로 책을 덮었다.', fail: '어디까지가 내 생각이었는지 잘 모르겠다.' })],
+  rested: lines('', '불을 쬐며 잠깐 눈을 붙였다. 몸이 한결 가볍다.'),
+  noWood: lines('난로', '장작이 다 탔다. 더는 쉴 수 없다.'),
+};
+
+const ENDINGS = {
+  seal:    { title: '봉인', pages: ['책을 덮고 사슬로 감았다.', '바닥의 원은 물로 씻어 냈고, 올라오는 길에 쇠창살 뚜껑을 다시 닫았다.', '도서관은 배관 공사를 이유로 한 달 동안 지하를 닫았다. 하퍼 교수는 실종으로 처리됐다.'] },
+  insight: { title: '통찰', pages: ['끝까지 읽었다. 머리가 깨질 것 같았지만 정신은 붙어 있다.', '교수가 무엇을 부르려 했는지 이제 안다. 책은 덮어서 저수조 가장 깊은 곳에 가라앉혔다.', '가끔 꿈에 그 눈들이 나온다. 그래도 아침이면 일어나 출근한다.'] },
+  claimed: { title: '잠식', pages: ['끝까지 읽었다. 중간부터는 내가 소리 내어 읽고 있었다.', '아래에서 물이 다시 차오르기 시작했다.', '다음 날 사람들은 지하에서 아무도 찾지 못했다. 책상에는 새 번역 노트가 놓여 있었다.'] },
+  flee:    { title: '도주', pages: ['계단을 뛰어 올라가 문을 잠갔다.', '아래에 있는 것은 그대로다. 며칠 뒤부터 도서관 일층에서도 비린내가 난다는 말이 돌았다.'] },
+};
+const OVER = {
+  dead: { title: '쓰러졌다', text: '눈앞이 어두워진다. 등불이 바닥에 떨어져 꺼졌다.' },
+  mad:  { title: '이성이 끊어졌다', text: '더는 아무것도 무섭지 않다. 등불을 내려놓고 물소리가 나는 쪽으로 걸어갔다.' },
+};
+
+/* ═══════════ Game: 상태 ═══════════ */
+// S는 저장해도 되는 순수 데이터만 담는다. 새 버전이 게시돼도 진행 상황을 이어 갈 수 있다.
+const fresh = () => ({
+  v: 3,
+  scene: 'title',                 // title | pick | field | battle | end | over
+  cls: null, p: null,             // 직업과 주인공 능력치
+  room: 'hall', x: 160, y: 54, dir: 'down', lamp: true,
+  flags: {},                      // 연 상자, 쓰러뜨린 적, 처음 본 괴물 따위
+  rest: { hall: 2, camp: 2 },     // 난로마다 남은 장작
+  t: 0, kills: 0, ending: null, over: null,
+});
+let S = fresh();
+let B = null;                     // 전투 중일 때만 채워진다
+
+// R은 프레임마다 바뀌는 실행 중 값. 저장하지 않는다.
+const R = { t: 0, dt: 0, scale: 2, moving: false, near: null, foes: [], solids: [], pops: [], preview: 'scholar', safe: 0, fade: 0, shake: 0, hurtFlash: 0,
+  bannerUntil: 0, exitCd: 0, lockUntil: 0, ckpt: null, tipKey: null, tipX: -1, tipY: -1, tipW: 0, tipH: 0 };
+const joy = { x: 0, y: 0 }, held = new Set();
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const $ = id => document.getElementById(id);
+const el = {
+  app: $('app'), frame: $('frame'), cv: $('view'), pad: $('pad'),
+  hud: $('hud'), hpFill: $('hpFill'), hpNum: $('hpNum'), sanFill: $('sanFill'), sanNum: $('sanNum'), hudLv: $('hudLv'), banner: $('banner'),
+  tip: $('tip'), tipText: $('tipText'),
+  talk: $('talk'), talkName: $('talkName'), talkShown: $('talkShown'), talkRest: $('talkRest'), talkSr: $('talkSr'),
+  roll: $('roll'), rollLabel: $('rollLabel'), rollNum: $('rollNum'), rollVs: $('rollVs'), rollOut: $('rollOut'),
+  opts: $('opts'), opt: [$('opt0'), $('opt1'), $('opt2'), $('opt3')], more: $('more'),
+  sheet: $('sheet'), menu: $('menu'), menuTitle: $('menuTitle'), menuList: $('menuList'), hint: $('hint'),
+  title: $('title'), startLine: $('startLine'), seenLine: $('seenLine'), keysLine: $('keysLine'),
+  endcard: $('endcard'), endTitle: $('endTitle'), endSub: $('endSub'), endText: $('endText'), endStat: $('endStat'),
+  stick: $('stick'), padA: $('padA'), padB: $('padB'), padLamp: $('padLamp'),
+};
+
+/* ═══════════ Game: 주인공과 성장 ═══════════ */
+function newPlayer(cls) {
+  const c = CLASSES[cls];
+  return { lv: 1, exp: 0, hp: c.hp, hpMax: c.hp, san: c.san, sanMax: c.san, str: c.str, dex: c.dex, int: c.int,
+    weapon: c.weapon, armor: null, charm: null, gear: [c.weapon], skills: [...c.skills[1]], items: { ...c.items }, ammo: c.ammo || 0 };
+}
+const armorDef = p => (p.armor ? GEAR[p.armor].def : 0);
+// 아이템이나 장비를 얻고, 화면에 보여 줄 이름을 돌려준다.
+function give(id, n = 1) {
+  const p = S.p;
+  if (id === 'bullets') { p.ammo += 6 * n; return `탄약 ${6 * n}발`; }
+  if (GEAR[id]) { if (!p.gear.includes(id)) p.gear.push(id); const s = GEAR[id].slot; if (s !== 'weapon' && !p[s]) p[s] = id; return GEAR[id].name; }
+  p.items[id] = (p.items[id] || 0) + n;
+  return ITEMS[id].name + (n > 1 ? ` ${n}개` : '');
+}
+function gainExp(n, out) {
+  const p = S.p;
+  p.exp += n;
+  while (EXP_AT[p.lv] !== undefined && p.exp >= EXP_AT[p.lv]) {
+    p.lv++;
+    const g = GROW[S.cls](p.lv), parts = [];
+    for (const [k, label] of [['hp', '체력'], ['san', '이성'], ['str', '근력'], ['dex', '민첩'], ['int', '지능']]) {
+      if (!g[k]) continue;
+      parts.push(`${label} +${g[k]}`);
+      if (k === 'hp') p.hpMax += g.hp; else if (k === 'san') p.sanMax += g.san; else p[k] += g[k];
+    }
+    p.hp = Math.min(p.hpMax, p.hp + g.hp + Math.ceil(p.hpMax * 0.3)); p.san = Math.min(p.sanMax, p.san + g.san + 5);   // 레벨이 오르면 조금 회복한다
+    out(`레벨이 올랐다. 지금은 레벨 ${p.lv}. ${parts.join(', ')}.`);
+    for (const id of CLASSES[S.cls].skills[p.lv] || []) { p.skills.push(id); out(`새 기술을 익혔다. ${SKILLS[id].name}.`); }
+  }
+}
+function hurt(n) { S.p.hp = Math.max(1, S.p.hp - n); renderHud(); }          // 판정 실패로는 쓰러지지 않는다
+function learnSign() { const p = S.p; if (!p.skills.includes('sign')) p.skills.push('sign'); p.sanMax -= 4; p.san = Math.min(p.san, p.sanMax); S.flags.tome = true; renderHud(); }
+
+// 이성 판정. 처음 쓴 Sanity 클래스를 그대로 쓴다. 부적과 보호의 원이 손실을 줄인다.
+function sanRoll(lossOk, lossFail) {
+  const p = S.p, cut = (p.charm ? GEAR[p.charm].ward : 0) + (B && B.ward > 0 ? 1 : 0);
+  const s = new Sanity(p.sanMax, p.san), roll = Dice.d(100), target = s.current;
+  const ok = s.check(roll, target, Math.max(0, Dice.roll(lossFail) - cut), Math.max(0, Dice.roll(lossOk) - cut));
+  const loss = p.san - s.current;
+  p.san = s.current;
+  return { roll, target, ok, loss };
+}
+// 능력치 판정. 능력치 × 5에 보정을 더한 값 이하가 나오면 성공.
+function statRoll(stat, bonus = 0) {
+  const target = clamp(S.p[stat] * 5 + bonus, 5, 95), roll = Dice.d(100);
+  return { roll, target, ok: roll <= target, loss: 0 };
+}
+
+/* ═══════════ Game: 대화와 판정 ═══════════ */
+const D = { pages: [], i: -1, done: null, sel: 0, shown: 0, acc: 0, typing: false, roll: null };
+const talking = () => D.i >= 0;
+const cur = () => D.pages[D.i];
+
+function say(pages, done) { D.pages = pages.slice(); D.i = -1; D.done = done || null; held.clear(); nextPage(); }
+function closeDialog() { D.pages = []; D.i = -1; D.done = null; D.typing = false; D.roll = null; R.lockUntil = R.t + 0.25; }
+function nextPage() {
+  D.i++;
+  if (D.i >= D.pages.length) { const cb = D.done; closeDialog(); if (cb) cb(); if (!talking()) renderTalk(); return; }
+  const pg = cur();
+  D.sel = 0; D.acc = 0; D.roll = null;
+  D.shown = reduced ? pg.text.length : 0; D.typing = !reduced;
+  if (pg.run) pg.run();
+  if (pg.check) {                                       // 판정은 여기서 하고, 결과 대사를 바로 다음 쪽에 끼워 넣는다
+    const c = pg.check, res = c.san ? sanRoll(c.san[0], c.san[1]) : statRoll(c.stat, c.bonus);
+    D.roll = { res, label: c.san ? '이성' : c.label, state: 'wait', until: 0, tick: 0 };
+    D.pages.splice(D.i + 1, 0, page(pg.name, res.ok ? pg.pass : pg.fail, { run: res.ok ? pg.onPass : pg.onFail }));
+  }
+  renderTalk();
+  if (!D.typing) typed();
+}
+function typed() {                                      // 글자가 다 찍힌 뒤에 주사위를 굴린다
+  const r = D.roll;
+  if (r && r.state === 'wait') {
+    if (reduced) { r.state = 'done'; renderHud(); } else { r.state = 'rolling'; r.until = R.t + 0.7; }
+  }
+  renderTalk();
+}
+function tickTalk(dt) {
+  const pg = cur(), r = D.roll;
+  if (D.typing) {
+    D.acc += dt * 46;                                   // 초당 46자
+    const n = D.acc | 0;
+    if (n) { D.acc -= n; D.shown = Math.min(pg.text.length, D.shown + n); paintText(pg.text, D.shown); }
+    if (D.shown >= pg.text.length) { D.typing = false; typed(); }
+  } else if (r && r.state === 'rolling') {
+    if (R.t >= r.until) { r.state = 'done'; renderHud(); renderTalk(); }
+    else if ((r.tick += dt) > 0.05) { r.tick = 0; el.rollNum.textContent = pad2(Dice.d(100)); }
+  }
+}
+function advance() {
+  if (!talking()) return;
+  const pg = cur(), r = D.roll;
+  if (D.typing) { D.shown = pg.text.length; D.typing = false; paintText(pg.text, D.shown); return typed(); }   // 누르면 글자를 한 번에 보여 준다
+  if (r && r.state === 'rolling') { r.state = 'done'; renderHud(); return renderTalk(); }
+  if (pg.choices) return choose(D.sel);
+  if (S.scene === 'field' && S.p.san <= 0) return gameOver('mad');
+  nextPage();
+}
+function choose(i) {
+  const pg = cur();
+  if (!pg || !pg.choices || D.typing || i >= pg.choices.length) return;
+  closeDialog(); pg.pick(i);
+  if (!talking()) renderTalk();
+}
+function moveSel(d) {
+  if (!talking() || !cur().choices) return;
+  const n = cur().choices.length;
+  D.sel = (D.sel + d + n) % n;
+  el.opt.forEach((b, i) => b.classList.toggle('sel', i === D.sel));
+}
+
+/* ═══════════ Game: 메뉴 ═══════════ */
+// 목록 하나로 전투 명령, 기술, 소지품, 직업 선택을 모두 처리한다.
+const M = { open: false, kind: '', title: '', items: [], sel: 0, onPick: null, onBack: null, onMove: null };
+function openMenu(cfg) {
+  Object.assign(M, { open: true, kind: cfg.kind, title: cfg.title || '', items: cfg.items, sel: clamp(cfg.sel || 0, 0, cfg.items.length - 1), onPick: cfg.onPick, onBack: cfg.onBack || null, onMove: cfg.onMove || null });
+  held.clear(); renderMenu();
+  if (M.onMove) M.onMove(M.items[M.sel]);
+}
+function closeMenu() { M.open = false; el.menu.hidden = true; el.hint.hidden = true; padLabel(); }
+function menuMove(d) { const n = M.items.length; M.sel = (M.sel + d + n) % n; renderMenu(); if (M.onMove) M.onMove(M.items[M.sel]); }
+function menuPick(i = M.sel) { const it = M.items[i]; if (!M.open || !it) return; M.sel = i; if (it.off) return renderMenu(); M.onPick(it, i); }
+function menuBack() { if (M.open && M.onBack) M.onBack(); }
+let lastPointer = 'mouse';
+addEventListener('pointerdown', e => { lastPointer = e.pointerType || 'mouse'; }, true);
+function renderMenu() {
+  el.menu.hidden = false; el.menu.className = 'menu box ' + M.kind;
+  const max = M.kind === 'sub' ? 5 : M.kind === 'bag' ? 7 : 9, first = clamp(M.sel - max + 1, 0, Math.max(0, M.items.length - max));
+  el.menuTitle.hidden = !M.title; el.menuTitle.textContent = M.title + (M.title && M.items.length > max ? ` ${M.sel + 1}/${M.items.length}` : '');   // 목록이 길면 선택한 줄이 보이게 민다
+  el.menuList.textContent = '';
+  M.items.slice(first, first + max).forEach((it, k) => {
+    const i = first + k, b = document.createElement('button');
+    b.type = 'button'; b.className = 'mi' + (i === M.sel ? ' sel' : '') + (it.off ? ' off' : '');
+    const s = document.createElement('span'); s.textContent = it.label; b.appendChild(s);
+    if (it.right) { const r = document.createElement('i'); r.textContent = it.right; b.appendChild(r); }
+    // 마우스는 올리면 고르고 누르면 정한다. 손가락은 올릴 수가 없으니 한 번 누르면 고르고, 고른 줄을 다시 누르면 정한다.
+    b.addEventListener('click', e => { e.stopPropagation(); if (lastPointer !== 'mouse' && M.sel !== i) { M.sel = i; renderMenu(); if (M.onMove) M.onMove(M.items[i]); return; } menuPick(i); });
+    b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && M.sel !== i) { M.sel = i; renderMenu(); if (M.onMove) M.onMove(M.items[i]); } });
+    el.menuList.appendChild(b);
+  });
+  const hint = M.items[M.sel] && M.items[M.sel].hint;
+  el.hint.hidden = !hint; el.hint.className = 'hint box ' + M.kind; el.hint.textContent = hint || '';
+  padLabel();
+}
+
+/* ═══════════ Game: 방과 탐험 ═══════════ */
+const SAVE_KEY = 'gsg-save';
+function checkpoint() { R.ckpt = JSON.stringify(S); try { localStorage.setItem(SAVE_KEY, R.ckpt); } catch (err) {} }   // 저장이 막힌 곳에서는 그냥 넘어간다
+function loadSave() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return d && d.v === 3 && d.p && ROOMS[d.room] && CLASSES[d.cls] ? d : null; } catch (err) { return null; } }
+function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (err) {} }
+function enterRoom() {
+  const room = ROOMS[S.room];
+  R.solids = room.objs.filter(o => o.solid).map(o => [o.x, o.y, o.w, o.h]).concat(room.water || []);
+  R.foes = room.foes.filter(f => !S.flags['dead_' + f.id]).map(f => ({ def: f, x: f.x, y: f.y, tx: f.x, ty: f.y, mode: f.still ? 'still' : 'idle', wait: rnd(0.5, 2), stun: 0, alert: 0, face: Math.random() < 0.5 ? -1 : 1, talked: false }));
+  paintRoom(S.room);
+  Object.assign(R, { near: null, tipKey: null, safe: 0.8, fade: 1, exitCd: 0.4, bannerUntil: R.t + 2.6, pops: [] });
+  el.banner.textContent = room.name;
+  const first = room.enter && !S.flags['in_' + S.room];
+  S.flags['in_' + S.room] = true;
+  checkpoint();
+  if (first) say(lines('', ...room.enter));
+}
+function goRoom(id, x, y, dir) { S.room = id; S.x = x; S.y = y; S.dir = dir; enterRoom(); }
+
+// 발밑 10×6 상자로 충돌을 본다. Unity의 BoxCollider2D에 해당.
+function blocked(x, y) {
+  const l = x - 5, r = x + 5, t = y - 6, b = y;
+  if (l < ROOM.x0 || r > ROOM.x1 || t < ROOM.y0 || b > ROOM.y1) return true;
+  for (const s of R.solids) if (l < s[0] + s[2] && r > s[0] && t < s[1] + s[3] && b > s[1]) return true;
+  return false;
+}
+function findNear() {
+  const px = S.x, py = S.y - 3;
+  let best = null, bd = Infinity;
+  for (const o of ROOMS[S.room].objs) {
+    if (!o.act || (o.kind === 'chest' && S.flags[o.id]) || px < o.x - REACH || px > o.x + o.w + REACH || py < o.y - REACH || py > o.y + o.h + REACH) continue;
+    const d = Math.hypot(px - (o.x + o.w / 2), py - (o.y + o.h / 2));
+    if (d < bd) { bd = d; best = o; }
+  }
+  return best;
+}
+
+function interact(o) {
+  if (o.kind === 'chest') return openChest(o);
+  if (ACT[o.on]) ACT[o.on](o);
+}
+function openChest(o) {
+  if (S.flags[o.id]) return say(lines('상자', '비어 있다.'));
+  if (o.locked && !S.flags[o.id + '_lock']) return ACT.lockedChest(o);
+  S.flags[o.id] = true;
+  const got = o.loot.filter(l => !l[2] || l[2] === S.cls).map(([id, n]) => give(id, n));   // 셋째 값이 있으면 그 직업에게만 나온다
+  const pages = lines('상자', `상자를 열었다. ${josa(got.join(', '), '을', '를')} 얻었다.`);
+  if (o.loot.some(([id]) => GEAR[id] && GEAR[id].slot === 'weapon')) pages.push(page('', '무기는 메뉴에서 바꿔 들 수 있다.'));
+  say(pages);
+}
+function restAt(key) {
+  if (S.rest[key] <= 0) return say(TEXT.noWood);
+  say([page('난로', `난로 옆에서 쉬면 체력이 전부, 이성이 20 돌아온다. 남은 장작은 ${S.rest[key]}개다.`, { choices: ['쉰다', '그만둔다'], pick: i => {
+    if (i) return;
+    const p = S.p;
+    S.rest[key]--; p.hp = p.hpMax; p.san = Math.min(p.sanMax, p.san + 20); R.fade = 1;
+    renderHud(); checkpoint(); say(TEXT.rested);
+  } })]);
+}
+// 조사했을 때 벌어지는 일. 방 데이터의 on이 가리킨다.
+const ACT = {
+  hallShelfL: () => say(TEXT.hallShelfL), plainShelf: () => say(TEXT.plainShelf), hallDesk: () => say(TEXT.hallDesk),
+  hallStove: () => restAt('hall'), campStove: () => restAt('camp'),
+  hallDoor: () => say(S.flags.dead_harper ? TEXT.leaveAsk : TEXT.doorStuck),
+  hatch: () => {
+    if (S.flags.hatch) return say(TEXT.hatchOpen);
+    if (S.p.gear.includes('crowbar')) { S.flags.hatch = true; return say(TEXT.hatchCrowbar); }
+    say(TEXT.hatchClosed);
+  },
+  ladderUp: () => goRoom('stacks', 271, 164, 'down'),
+  secretShelf: () => say(S.flags.charm ? TEXT.plainShelf : S.flags.shelfTry === S.p.lv ? TEXT.shelfTried : TEXT.shelfSearch),
+  scrawl: () => say(TEXT.scrawl),
+  tome: () => say(S.flags.tome ? TEXT.tomeDone : TEXT.tomeAsk),
+  campNotes: () => say(TEXT.campNotes),
+  altarBook: () => { const e = R.foes.find(f => f.def.id === 'thing'); if (e) engage(e); else say(TEXT.finalAsk); },
+  // 잠긴 상자: 민첩으로 따거나 근력으로 부순다. 방법마다 레벨당 한 번씩 시도할 수 있다.
+  lockedChest: o => {
+    const tried = k => S.flags[o.id + k] === S.p.lv;
+    const attempt = (k, check, text, fail, onFail) => say([page('상자', text, { check, pass: '자물쇠가 떨어져 나갔다.', fail,
+      onPass: () => { S.flags[o.id + '_lock'] = true; }, onFail: () => { S.flags[o.id + k] = S.p.lv; if (onFail) onFail(); } })], () => { if (S.flags[o.id + '_lock']) openChest(o); });
+    say([page('상자', '상자에 녹슨 자물쇠가 걸려 있다.', { choices: ['자물쇠를 딴다 (민첩)', '내리쳐 부순다 (근력)', '그만둔다'], pick: i => {
+      if (i === 2) return;
+      if (tried(i ? '_s' : '_d')) return say(lines('상자', '아까 해 본 방법이다. 지금 솜씨로는 안 된다.'));
+      if (i) attempt('_s', { stat: 'str', bonus: 10, label: '근력' }, '자물쇠를 힘껏 내리친다.', '자물쇠는 멀쩡하고 손만 얼얼하다.', () => hurt(1));
+      else attempt('_d', { stat: 'dex', bonus: 10, label: '민첩' }, '철사를 구부려 열쇠 구멍에 넣는다.', '철사가 안에서 부러졌다.');
+    } })]);
+  },
+};
+
+function toggleLamp() {
+  if (S.scene !== 'field' || talking() || M.open) return;
+  S.lamp = !S.lamp;
+  el.banner.textContent = S.lamp ? '등불을 켰다' : '등불을 가렸다'; R.bannerUntil = R.t + 1.4;
+}
+
+const MOVE = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+function update(dt) {
+  S.t += dt;
+  if (R.safe > 0) R.safe -= dt;
+  if (R.exitCd > 0) R.exitCd -= dt;
+  // 이동. Unity의 PlayerController: 입력을 정규화해서 속도를 곱한다.
+  let ix = joy.x, iy = joy.y;
+  for (const c of held) { ix += MOVE[c][0]; iy += MOVE[c][1]; }
+  const len = Math.hypot(ix, iy);
+  R.moving = len > 0.2;
+  if (R.moving) {
+    if (len > 1) { ix /= len; iy /= len; }
+    S.dir = Math.abs(ix) > Math.abs(iy) ? (ix < 0 ? 'left' : 'right') : (iy < 0 ? 'up' : 'down');
+    const nx = clamp(S.x + ix * PLAYER_SPEED * dt, ROOM.x0 + 5, ROOM.x1 - 5), ny = clamp(S.y + iy * PLAYER_SPEED * dt, ROOM.y0 + 6, ROOM.y1);   // 벽에는 딱 붙을 때까지 간다
+    if (!blocked(nx, S.y)) S.x = nx;                    // 축을 나눠 움직여서 벽을 따라 미끄러진다
+    if (!blocked(S.x, ny)) S.y = ny;
+    if (checkExits(ix, iy)) return;
+  }
+  R.near = findNear();
+  updateFoes(dt);
+  if (S.scene === 'field') updateTip();
+}
+
+// 벽에 난 문과 통로. 그쪽으로 밀고 들어가면 다음 방으로 넘어간다.
+function checkExits(ix, iy) {
+  if (R.exitCd > 0) return false;
+  for (const ex of ROOMS[S.room].exits) {
+    const hit = ex.side === 'N' ? iy < -0.3 && S.y <= ROOM.y0 + 7 && Math.abs(S.x - ex.at) <= 9
+      : ex.side === 'S' ? iy > 0.3 && S.y >= ROOM.y1 - 0.6 && Math.abs(S.x - ex.at) <= 11
+      : ex.side === 'E' ? ix > 0.3 && S.x >= ROOM.x1 - 5.6 && Math.abs(S.y - 3 - ex.at) <= 11
+      : ix < -0.3 && S.x <= ROOM.x0 + 5.6 && Math.abs(S.y - 3 - ex.at) <= 11;
+    if (!hit) continue;
+    R.exitCd = 0.7;
+    if (ex.go) { ACT[ex.go](); return true; }
+    if (ex.need && !S.flags[ex.need]) { say(TEXT.harperBlocks); return true; }
+    if (ex.lock && !S.flags[ex.lock]) {
+      if (!S.p.items.gateKey) { say(TEXT.gateLocked); return true; }
+      S.flags[ex.lock] = true; say(TEXT.gateOpen); return true;
+    }
+    goRoom(ex.to, ex.x, ex.y, ex.dir);
+    return true;
+  }
+  return false;
+}
+
+// 맵 위의 적. 등불이 켜져 있으면 멀리서도 알아채고 쫓아온다. 닿으면 전투가 시작된다.
+function updateFoes(dt) {
+  for (const e of R.foes) {
+    const d = FOES[e.def.party[0]], dist = Math.hypot(S.x - e.x, S.y - e.y);
+    if (e.alert > 0) e.alert -= dt;
+    if (e.stun > 0) { e.stun -= dt; continue; }
+    if (e.mode !== 'still') {
+      const front = (S.x - e.x) * e.face >= 0;          // 적이 보는 쪽에 서 있는가. 등 뒤는 등불 빛이 닿을 때만 알아챈다
+      const see = d.see * (front ? (S.lamp ? 1 : 0.45) : (S.lamp ? 0.5 : 0));
+      if (e.mode === 'idle' && dist < see && R.safe <= 0) { e.mode = 'chase'; e.alert = 0.8; }
+      else if (e.mode === 'chase' && dist > d.see * (S.lamp ? 1 : 0.45) + 54) e.mode = 'idle';
+      if (e.mode === 'chase') stepFoe(e, S.x, S.y, d.speed, dt);
+      else {
+        e.wait -= dt;
+        if (e.wait <= 0) { const a = rnd(0, 6.283), r = rnd(0, e.def.roam || 0); e.tx = e.def.x + Math.cos(a) * r; e.ty = e.def.y + Math.sin(a) * r * 0.7; e.wait = rnd(1.5, 3.5); }
+        stepFoe(e, e.tx, e.ty, d.speed * 0.4, dt);
+      }
+    }
+    if (dist < (d.reach || 11) && R.safe <= 0) return engage(e);
+  }
+}
+function stepFoe(e, tx, ty, speed, dt) {
+  const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy);
+  if (d < 1) return;
+  const nx = e.x + dx / d * speed * dt, ny = e.y + dy / d * speed * dt;
+  if (!blocked(nx, e.y)) e.x = nx;
+  if (!blocked(e.x, ny)) e.y = ny;
+  if (Math.abs(dx) > 1) e.face = dx < 0 ? -1 : 1;
+}
+function engage(e) {
+  if (S.scene !== 'field' || talking() || M.open) return;
+  const start = () => startBattle(e, e.mode === 'idle');
+  if (e.def.talk && !e.talked) { e.talked = true; return say(TEXT[e.def.talk], start); }
+  start();
+}
+
+/* ═══════════ Game: 전투 ═══════════ */
+// 전투 계산은 화면과 분리했다. resolveRound가 한 턴을 끝까지 계산하면서 emit으로 사건을 쌓고, 화면은 그 사건을 차례로 재생한다.
+function emit(msg, fx) { B.queue.push({ msg, fx: fx || null, snap: { hp: S.p.hp, san: S.p.san, f: B.foes.map(f => f.hp) } }); }
+
+function startBattle(e, adv, silent) {
+  const party = e.def.party, count = {};
+  B = { e, adv, silent: !!silent, round: 0, cd: {}, guard: false, ward: 0, brace: 0, result: null, queue: [], ev: null, view: null, typing: false, shown: 0, acc: 0, hold: 0,
+    foes: party.map(t => { const d = FOES[t]; count[t] = (count[t] || 0) + 1;
+      return { type: t, name: d.name + (party.filter(x => x === t).length > 1 ? ' ' + 'ABC'[count[t] - 1] : ''), hp: d.hp, hpMax: d.hp, mark: 0, stun: 0, raged: false, atk: 0, flash: 0, gone: 0 }; }) };
+  const kinds = [...new Set(party)], lead = FOES[kinds[0]], n = count[kinds[0]];
+  const who = kinds.length > 1 ? josa(lead.name, '과', '와') + ' ' + josa(FOES[kinds[1]].name, '이', '가') : n > 1 ? `${lead.name} ${n}${lead.unit}${lead.unit === '명' ? '이' : '가'}` : josa(lead.name, '이', '가');
+  emit(`${who} 나타났다.`);
+  for (const t of kinds) {                              // 처음 보는 괴물 앞에서는 이성 판정을 한다
+    const d = FOES[t];
+    if (!d.first || S.flags['seen_' + t]) continue;
+    S.flags['seen_' + t] = true;
+    const r = sanRoll(d.first[0], d.first[1]);
+    emit(`${josa(d.name, '을', '를')} 처음 봤다. 이성 판정 ${r.roll} / ${r.target}, ${r.ok ? '성공' : '실패'}.${r.loss ? ` 이성이 ${r.loss} 깎였다.` : ''}`, r.loss ? { san: r.loss } : null);
+  }
+  if (adv) emit('아직 이쪽을 못 봤다. 먼저 움직일 수 있다.');
+  judge();
+  if (silent) return;
+  S.scene = 'battle'; R.fade = 1; R.pops = []; held.clear();
+  el.tip.hidden = true; el.banner.hidden = true;
+  nextEvent();
+}
+
+const alive = () => B.foes.map((f, i) => (f.hp > 0 ? i : -1)).filter(i => i >= 0);
+function canUse(id) {
+  const p = S.p, sk = SKILLS[id];
+  return !(B.cd[id] > 0) && (!sk.san || p.san > sk.san) && (!sk.gun || (GEAR[p.weapon].gun && p.ammo >= sk.ammo));
+}
+function hitFoe(i, dmg, msg) {
+  const f = B.foes[i], d = FOES[f.type];
+  f.hp = Math.max(0, f.hp - dmg);
+  emit(msg, { hit: i, dmg });
+  if (f.hp <= 0) return emit(`${josa(f.name, '을', '를')} 쓰러뜨렸다.`, { dead: i });
+  if (d.rage && !f.raged && f.hp <= f.hpMax * d.rage.at) { f.raged = true; f.hp += d.rage.heal; f.atk = d.rage.atk; emit(d.rage.text, { rage: i }); }   // 보스는 체력이 줄면 한 번 되살아난다
+}
+// 무기로 한 번 친다. opt: acc 명중 보정, mul 피해 배율, crit 이 값 이하가 나오면 급소.
+function strike(i, opt = {}) {
+  const p = S.p, w = GEAR[p.weapon], f = B.foes[i], d = FOES[f.type];
+  if (f.hp <= 0) return;
+  const shot = w.gun && p.ammo > 0;
+  if (shot) p.ammo--;
+  const verb = !w.gun ? `${josa(w.name, '을', '를')} 휘둘렀다.` : shot ? '리볼버를 쐈다.' : '탄약이 없어서 총 손잡이로 내리쳤다.';
+  const chance = clamp(76 + (p.dex - d.dex) * 4 + (w.gun && !shot ? 0 : w.acc) + (opt.acc || 0), 20, 95), roll = Dice.d(100);
+  if (roll > chance) return emit(`${verb} 빗나갔다.`);
+  const crit = roll <= (opt.crit || 5), mad = p.san <= p.sanMax * 0.3;
+  let dmg = Dice.roll(w.gun && !shot ? '1d3' : w.dmg) + Math.floor((shot ? p.dex : p.str) / 3) + (mad ? 2 : 0);
+  dmg = Math.max(1, Math.round(dmg * (opt.mul || 1) * (crit ? 2 : 1) * (f.mark > 0 ? 1.5 : 1)) - d.def);
+  hitFoe(i, dmg, `${verb} ${crit ? '급소에 맞았다. ' : ''}${f.name}에게 ${dmg}의 피해.`);
+  if (w.curse && !(w.gun)) p.san = Math.max(0, p.san - w.curse);
+}
+function spell(i, dice, text, fire) {
+  const p = S.p, f = B.foes[i], d = FOES[f.type];
+  if (f.hp <= 0) return;
+  const dmg = Math.max(1, Math.round((Dice.roll(dice) + Math.floor(p.int / 2)) * (f.mark > 0 ? 1.5 : 1) * (fire && d.weak === 'fire' ? 1.5 : 1)));
+  hitFoe(i, dmg, `${text}${f.name}에게 ${dmg}의 피해.`);
+}
+function useSkill(id, t) {
+  const p = S.p, sk = SKILLS[id], f = B.foes[t], live = alive();
+  if (sk.san) p.san -= sk.san;
+  if (sk.cd) B.cd[id] = sk.cd;
+  switch (id) {
+    case 'analyze': f.mark = 3; return emit(`${f.name}의 움직임을 살폈다. ${FOES[f.type].weak === 'fire' ? '불에 약해 보인다. ' : ''}빈틈이 보인다.`);
+    case 'verse': return spell(t, '1d8+1', '금서의 구절을 읊었다. ');
+    case 'ward': B.ward = 3; return emit('바닥에 원을 긋고 그 안에 섰다. 한동안 덜 다칠 것이다.');
+    case 'flare': emit('별빛의 구절을 읊었다. 눈앞이 하얗게 탄다.'); for (const i of live) spell(i, '2d6', '', true); return;
+    case 'smash': return strike(t, { acc: -15, mul: 1.8 });
+    case 'brace': { const n = Dice.roll('1d6+2'); p.hp = Math.min(p.hpMax, p.hp + n); B.brace = 2; return emit(`이를 악물고 버틴다. 체력이 ${n} 돌아왔다.`, { heal: n }); }
+    case 'sweep': for (const i of live) strike(i, { mul: 0.8 }); return;
+    case 'aim': return strike(t, { acc: 25, crit: 25 });
+    case 'feint': {
+      const d = FOES[f.type], chance = clamp((55 + (p.dex - d.dex) * 5) * (d.boss ? 0.6 : 1), 15, 90);
+      if (Dice.d(100) > chance) return emit(`${f.name}의 주의를 돌리려 했지만 속지 않았다.`);
+      f.stun = 1; return emit(`등불을 흔들어 ${f.name}의 눈을 돌렸다.`);
+    }
+    case 'fan': for (let k = 0; k < 3; k++) { const l = alive(); if (!l.length) break; strike(l[Math.floor(Math.random() * l.length)], { mul: 0.85 }); } return;
+    case 'sign': { const d = FOES[f.type]; return spell(t, d.human ? '2d6' : '3d6+2', '허공에 옛 표식을 그었다. '); }
+  }
+}
+function useItem(id) {
+  const p = S.p, it = ITEMS[id];
+  p.items[id]--;
+  if (it.hp) { const n = Math.min(it.hp, p.hpMax - p.hp); p.hp += n; return emit(`${josa(it.name, '을', '를')} 썼다. 체력이 ${n} 돌아왔다.`, { heal: n }); }
+  if (it.san) { const n = Math.min(it.san, p.sanMax - p.san); p.san += n; return emit(`${josa(it.name, '을', '를')} 한 모금 마셨다. 이성이 ${n} 돌아왔다.`, { calm: n }); }
+  emit('등유병에 불을 붙여 던졌다.');
+  for (const i of alive()) { const f = B.foes[i], dmg = Math.round(Dice.roll('2d6') * (FOES[f.type].weak === 'fire' ? 1.5 : 1)); hitFoe(i, dmg, `${josa(f.name, '이', '가')} 불에 탄다. ${dmg}의 피해.`); }
+}
+function playerAct(cmd) {
+  const p = S.p;
+  if (cmd.type === 'guard') return emit('자세를 낮추고 막을 준비를 했다.');
+  if (p.san <= p.sanMax * 0.3 && Math.random() < 0.25) return emit('손이 떨려서 아무것도 하지 못했다.');   // 이성이 바닥나면 가끔 턴을 날린다
+  if (cmd.type === 'attack') return strike(cmd.target);
+  if (cmd.type === 'skill') return useSkill(cmd.id, cmd.target);
+  if (cmd.type === 'item') return useItem(cmd.id);
+  const top = Math.max(...alive().map(i => FOES[B.foes[i].type].dex));
+  if (Dice.d(100) <= clamp(55 + (p.dex - top) * 5, 20, 90)) { B.result = 'fled'; return emit('틈을 봐서 달아났다.'); }
+  emit('달아나려 했지만 길이 막혔다.');
+}
+function foeAct(i) {
+  const f = B.foes[i], d = FOES[f.type], p = S.p;
+  if (f.hp <= 0) return;
+  if (f.stun > 0) { f.stun--; return emit(`${josa(f.name, '은', '는')} 허둥대느라 아무것도 못 했다.`); }
+  const mv = weighted(d.moves);
+  if (mv.san) {
+    const r = sanRoll(mv.san[0], mv.san[1]);
+    return emit(`${mv.text} ${r.loss ? `이성이 ${r.loss} 깎였다.` : '정신을 붙들었다.'}`, r.loss ? { san: r.loss } : null);
+  }
+  if (Dice.d(100) > clamp(mv.hit + (d.dex - p.dex) * 2, 20, 92)) return emit(`${mv.text} 간신히 피했다.`);
+  let dmg = Dice.roll(mv.dmg) + f.atk - armorDef(p) - (B.ward > 0 ? 3 : 0);
+  if (B.guard) dmg = Math.ceil(dmg / 2);
+  if (B.brace > 0) dmg = Math.ceil(dmg / 2);
+  dmg = Math.max(1, dmg);
+  p.hp = Math.max(0, p.hp - dmg);
+  if (mv.leech) f.hp = Math.min(f.hpMax, f.hp + mv.leech);
+  emit(`${mv.text} ${dmg}의 피해를 입었다.`, { hurt: dmg });
+}
+function judge() {
+  const p = S.p;
+  if (B.result) return;
+  if (p.san <= 0) B.result = 'mad';
+  else if (p.hp <= 0) B.result = 'dead';
+  else if (B.foes.every(f => f.hp <= 0)) { B.result = 'win'; winBattle(); }
+}
+function winBattle() {
+  let exp = 0;
+  const drops = [...(B.e.def.loot || [])];
+  for (const f of B.foes) { const d = FOES[f.type]; exp += d.exp; for (const [id, ch] of d.drop || []) if (Math.random() < ch) drops.push(id); }
+  emit(exp ? `싸움이 끝났다. 경험치 ${exp}.` : '싸움이 끝났다.');
+  for (const id of drops) emit(`${josa(give(id), '을', '를')} 주웠다.`);
+  gainExp(exp, emit);
+  S.kills += B.foes.length; S.flags['dead_' + B.e.def.id] = true;
+}
+// 한 턴. 빠른 쪽부터 움직이고, 방어는 언제나 먼저 한다.
+function resolveRound(cmd) {
+  B.guard = cmd.type === 'guard';
+  const order = [{ who: -1, spd: S.p.dex + 0.5 + (B.guard ? 99 : 0) }, ...B.foes.map((f, i) => ({ who: i, spd: FOES[f.type].dex }))].sort((a, b) => b.spd - a.spd);
+  for (const a of order) {
+    if (B.result) break;
+    if (a.who < 0) playerAct(cmd); else if (!(B.adv && B.round === 0)) foeAct(a.who);
+    judge();
+  }
+  for (const k in B.cd) if (B.cd[k] > 0) B.cd[k]--;
+  for (const f of B.foes) if (f.mark > 0) f.mark--;
+  if (B.ward > 0) B.ward--;
+  if (B.brace > 0) B.brace--;
+  B.round++;
+}
+// 알아서 싸우는 간단한 규칙. 밸런스를 확인할 때 쓴다.
+function autoCmd() {
+  const p = S.p, live = alive(), low = live.reduce((a, b) => (B.foes[a].hp <= B.foes[b].hp ? a : b));
+  if (p.hp <= p.hpMax * 0.35) { if (p.items.medkit) return { type: 'item', id: 'medkit' }; if (p.items.bandage) return { type: 'item', id: 'bandage' }; }
+  if (p.san <= p.sanMax * 0.3 && p.items.whiskey) return { type: 'item', id: 'whiskey' };
+  if (p.items.firebomb && live.length > 1) return { type: 'item', id: 'firebomb' };
+  for (const id of [...p.skills].reverse()) {
+    const sk = SKILLS[id], f = B.foes[low];
+    if (!canUse(id) || (sk.san && p.san - sk.san < p.sanMax * 0.35)) continue;
+    if ((id === 'brace' && p.hp > p.hpMax * 0.6) || (id === 'ward' && B.ward > 0) || (id === 'analyze' && (f.mark > 0 || f.hp < 12))) continue;
+    if ((id === 'flare' || id === 'sweep') && live.length < 2) continue;
+    if ((id === 'feint' && f.stun) || (id === 'fan' && (live.length < 2 || p.ammo < 6))) continue;
+    return { type: 'skill', id, target: low };
+  }
+  return { type: 'attack', target: low };
+}
+function simFight(party) {
+  startBattle({ def: { id: 'sim', party } }, false, true);
+  for (let n = 0; !B.result && n < 300; n++) resolveRound(autoCmd());
+  const res = B.result; B = null; return res;
+}
+
+// 전투 화면: 명령 메뉴
+function battleCommand() {
+  B.ev = null; el.talk.hidden = true;
+  const p = S.p, w = GEAR[p.weapon], boss = B.foes.some(f => FOES[f.type].boss);
+  const bagged = Object.keys(ITEMS).filter(id => p.items[id] && !ITEMS[id].key);
+  openMenu({ kind: 'cmd', sel: B.lastCmd || 0, items: [
+    { label: '공격', value: 'attack', hint: `${ro(w.name)} 공격한다.${w.gun ? ` 남은 탄약 ${p.ammo}발.` : ''}` },
+    { label: '기술', value: 'skill', hint: '익힌 기술이나 주문을 쓴다.' },
+    { label: '아이템', value: 'item', off: !bagged.length, hint: bagged.length ? '가진 물건을 쓴다.' : '쓸 수 있는 물건이 없다.' },
+    { label: '방어', value: 'guard', hint: '이번 턴에 받는 피해를 절반으로 줄인다.' },
+    { label: '도망', value: 'flee', off: boss, hint: boss ? '달아날 수 없는 상대다.' : '싸움에서 빠져나간다. 실패하면 한 턴을 잃는다.' },
+  ], onPick: (it, i) => {
+    B.lastCmd = i;
+    if (it.value === 'attack') return pickTarget(t => playRound({ type: 'attack', target: t }));
+    if (it.value === 'skill') return skillMenu();
+    if (it.value === 'item') return itemMenu(bagged);
+    playRound({ type: it.value });
+  } });
+}
+function skillMenu() {
+  const p = S.p;
+  openMenu({ kind: 'sub', items: p.skills.map(id => {
+    const sk = SKILLS[id], cd = B.cd[id] > 0;
+    return { label: sk.name, value: id, off: !canUse(id), right: cd ? `${B.cd[id]}턴 뒤` : sk.san ? `이성 ${sk.san}` : sk.ammo ? `탄약 ${sk.ammo}` : '', hint: sk.text };
+  }), onBack: battleCommand, onPick: it => {
+    const sk = SKILLS[it.value];
+    if (sk.target === 'one') pickTarget(t => playRound({ type: 'skill', id: it.value, target: t }), skillMenu); else playRound({ type: 'skill', id: it.value, target: alive()[0] });
+  } });
+}
+function itemMenu(ids) {
+  const p = S.p;
+  openMenu({ kind: 'sub', items: ids.map(id => ({ label: ITEMS[id].name, value: id, right: `${p.items[id]}개`, hint: ITEMS[id].text,
+    off: (ITEMS[id].hp && p.hp >= p.hpMax) || (ITEMS[id].san && p.san >= p.sanMax) })), onBack: battleCommand, onPick: it => playRound({ type: 'item', id: it.value }) });
+}
+function pickTarget(done, back) {
+  const live = alive();
+  if (live.length === 1) return done(live[0]);
+  openMenu({ kind: 'sub', title: '누구를?', items: live.map(i => ({ label: B.foes[i].name, value: i, right: `${B.foes[i].hp} / ${B.foes[i].hpMax}` })), onBack: back || battleCommand, onPick: it => done(it.value) });
+}
+function playRound(cmd) { closeMenu(); resolveRound(cmd); nextEvent(); }
+
+// 전투 화면: 쌓인 사건을 한 줄씩 재생한다
+function nextEvent() {
+  const ev = B.queue.shift();
+  if (!ev) return B.result ? finishBattle() : battleCommand();
+  B.ev = ev; B.view = ev.snap; B.shown = reduced ? ev.msg.length : 0; B.typing = !reduced; B.acc = 0; B.hold = 0.8;
+  const fx = ev.fx, n = B.foes.length;
+  if (fx) {
+    if (fx.hit !== undefined) { B.foes[fx.hit].flash = 0.2; { const type = B.foes[fx.hit].type, text = String(fx.dmg); R.pops.push({ x: SLOTS[n][fx.hit] - text.length * 4, y: Math.max(40, BASE - (type === 'thing' ? 74 : BIG[type].height) - 14), text, color: PAL.P, t0: R.t, big: true }); } }
+    if (fx.dead !== undefined) B.foes[fx.dead].gone = 0.01;
+    if (fx.rage !== undefined) B.foes[fx.rage].flash = 0.5;
+    if (fx.hurt) { R.shake = 0.25; R.hurtFlash = 0.3; R.pops.push({ x: 166, y: 24, text: '-' + fx.hurt, color: '#d0553a', t0: R.t, big: true }); }
+    if (fx.san) { R.hurtFlash = 0.3; R.pops.push({ x: 166, y: 37, text: '-' + fx.san, color: '#9fb7d6', t0: R.t, big: true }); }
+    if (fx.heal) R.pops.push({ x: 166, y: 24, text: '+' + fx.heal, color: '#8fc79a', t0: R.t, big: true });
+    if (fx.calm) R.pops.push({ x: 166, y: 37, text: '+' + fx.calm, color: '#8fc79a', t0: R.t, big: true });
+  }
+  renderHud();
+  el.talk.hidden = false; el.talk.classList.remove('top'); el.talkName.hidden = true; el.roll.hidden = true; el.opts.hidden = true; el.more.hidden = true;
+  el.talkSr.textContent = ev.msg; paintText(ev.msg, B.shown); padLabel();
+}
+function tickBattle(dt) {
+  for (const f of B.foes) { if (f.flash > 0) f.flash -= dt; if (f.gone > 0 && f.gone < 1) f.gone = Math.min(1, f.gone + dt * 2.2); }
+  if (R.shake > 0) R.shake -= dt;
+  if (R.hurtFlash > 0) { R.hurtFlash -= dt; el.hud.classList.toggle('hit', R.hurtFlash > 0); }
+  if (!B.ev) return;
+  if (B.typing) {
+    B.acc += dt * 90;
+    const n = B.acc | 0;
+    if (n) { B.acc -= n; B.shown = Math.min(B.ev.msg.length, B.shown + n); paintText(B.ev.msg, B.shown); }
+    if (B.shown >= B.ev.msg.length) B.typing = false;
+  } else if ((B.hold -= dt) <= 0) nextEvent();
+}
+function battleSkip() {
+  if (!B || !B.ev) return;
+  if (B.typing) { B.typing = false; B.shown = B.ev.msg.length; paintText(B.ev.msg, B.shown); } else nextEvent();
+}
+function finishBattle() {
+  const res = B.result, e = B.e;
+  B = null; closeMenu(); el.talk.hidden = true; R.pops = []; R.shake = 0; R.fade = 1;
+  if (res === 'dead' || res === 'mad') return gameOver(res);
+  S.scene = 'field'; R.safe = 1.2; el.banner.hidden = false; R.bannerUntil = 0;
+  if (res === 'win') { R.foes = R.foes.filter(f => f !== e); checkpoint(); if (e.def.after) say(TEXT[e.def.after]); }
+  else { e.stun = 3.5; if (e.mode === 'chase') e.mode = 'idle'; }
+  renderHud(); padLabel();
+}
+
+/* ═══════════ Game: 장면 전환 ═══════════ */
+function toTitle() {
+  closeDialog(); closeMenu(); el.talk.hidden = true;
+  S = fresh(); B = null;
+  Object.assign(R, { foes: [], pops: [], near: null, tipKey: null, preview: 'scholar', ckpt: null, fade: 1 });
+  R.solids = ROOMS.hall.objs.filter(o => o.solid).map(o => [o.x, o.y, o.w, o.h]);
+  paintRoom('hall'); showScene();
+}
+// 타이틀에서 시작을 누르면: 하던 판이 있으면 이어서 할지 먼저 묻는다
+function titleStart() {
+  const save = loadSave();
+  if (!save) return toPick();
+  el.title.classList.add('asking');
+  openMenu({ kind: 'cont', items: [{ label: '이어서 하기', value: 'cont', right: `${CLASSES[save.cls].name} Lv ${save.p.lv}` }, { label: '처음부터', value: 'new' }],
+    onBack: () => { closeMenu(); el.title.classList.remove('asking'); },
+    onPick: it => { if (it.value === 'new') return toPick(); closeMenu(); S = save; S.scene = 'field'; S.over = null; showScene(); enterRoom(); el.frame.focus({ preventScroll: true }); } });
+}
+function toPick() {
+  closeMenu(); S.scene = 'pick'; showScene();
+  const ids = Object.keys(CLASSES);
+  openMenu({ kind: 'pick', title: '누구로 내려갈까', items: ids.map(id => ({ label: CLASSES[id].name, value: id, hint: CLASSES[id].blurb })), sel: ids.indexOf(R.preview),
+    onMove: it => { R.preview = it.value; renderSheet(it.value); }, onBack: toTitle, onPick: it => newGame(it.value) });
+}
+function newGame(cls) {
+  closeMenu();
+  S = fresh(); S.cls = cls; S.p = newPlayer(cls); S.scene = 'field';
+  showScene(); enterRoom();
+  say(lines('', ...CLASSES[cls].intro).concat(TEXT.stuck));
+  el.frame.focus({ preventScroll: true });
+}
+function gameOver(kind) {
+  closeDialog(); closeMenu(); el.talk.hidden = true;
+  S.scene = 'over'; S.over = kind; held.clear();
+  showScene();
+  openMenu({ kind: 'end', items: [{ label: '조금 전으로 돌아가 다시', value: 'retry' }, { label: '처음으로', value: 'title' }], onPick: it => (it.value === 'retry' ? retry() : toTitle()) });
+}
+function retry() {                                      // 마지막으로 저장된 지점에서, 조금 회복한 채로 다시 시작한다
+  closeMenu();
+  S = JSON.parse(R.ckpt); S.scene = 'field'; S.over = null;
+  const p = S.p;
+  p.hp = Math.max(p.hp, Math.ceil(p.hpMax * 0.6)); p.san = Math.max(p.san, Math.ceil(p.sanMax * 0.4));
+  showScene(); enterRoom();
+}
+function finale(kind) {                                 // 결말: 검은 화면에 뒷이야기를 보여 주고 '끝' 화면으로 간다
+  closeDialog(); closeMenu();
+  S.scene = 'end'; S.ending = null; held.clear();
+  showScene();
+  say(lines('', ...ENDINGS[kind].pages), () => {
+    S.ending = kind; clearSave();
+    try { const seen = new Set(JSON.parse(localStorage.getItem('gsg-endings') || '[]')); seen.add(kind); localStorage.setItem('gsg-endings', JSON.stringify([...seen])); } catch (err) {}
+    showScene();
+    openMenu({ kind: 'end', items: [{ label: '처음으로', value: 'title' }], onPick: toTitle });
+  });
+}
+function seenEndings() { try { return JSON.parse(localStorage.getItem('gsg-endings') || '[]').filter(k => ENDINGS[k]); } catch (err) { return []; } }
+
+/* ═══════════ Game: 입력 ═══════════ */
+const OK_KEYS = new Set(['KeyE', 'Space', 'Enter']), BACK_KEYS = new Set(['Escape', 'KeyX', 'Backspace', 'Tab', 'KeyM']);
+function confirm() {
+  if (S.scene === 'title' && !M.open) return titleStart();
+  if (talking()) return advance();
+  if (M.open) return menuPick();
+  if (S.scene === 'battle') return battleSkip();
+  if (S.scene === 'field' && R.near && R.t >= R.lockUntil) interact(R.near);   // 대사를 넘기던 키가 곧바로 다음 조사로 이어지지 않게
+}
+function back() {
+  if (talking()) return;
+  if (M.open) return menuBack();
+  if (S.scene === 'field') openBag();
+}
+// e.code로 읽어서 한글 입력 상태에서도 키가 먹는다.
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const c = e.code;
+  if (MOVE[c]) {
+    e.preventDefault();
+    const d = MOVE[c][1] || MOVE[c][0];
+    if (talking()) { if (!e.repeat) moveSel(d); } else if (M.open) menuMove(d); else if (S.scene === 'field') held.add(c);
+    return;
+  }
+  if (OK_KEYS.has(c)) { e.preventDefault(); if (!e.repeat) confirm(); return; }
+  if (BACK_KEYS.has(c)) { e.preventDefault(); if (!e.repeat) back(); return; }
+  if (c === 'KeyQ') { if (!e.repeat) toggleLamp(); return; }
+  if (/^Digit[1-9]$/.test(c)) { const i = +c[5] - 1; if (talking()) choose(i); else if (M.open && i < M.items.length) menuPick(i); }
+});
+addEventListener('keyup', e => held.delete(e.code));
+addEventListener('blur', () => held.clear());
+
+function tapButton(btn, fn) {
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); fn(); });
+  btn.addEventListener('click', e => { if (e.detail === 0) fn(); });   // 보조 기술이 보낸 클릭
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+}
+tapButton(el.padA, confirm); tapButton(el.padB, back); tapButton(el.padLamp, toggleLamp);
+el.opt.forEach((b, i) => {
+  b.addEventListener('click', e => { e.stopPropagation(); choose(i); });
+  b.addEventListener('pointerenter', () => { if (!b.hidden) { D.sel = i; el.opt.forEach((n, k) => n.classList.toggle('sel', k === i)); } });
+});
+el.talk.addEventListener('click', () => (talking() ? advance() : battleSkip()));   // 대화창을 눌러도 넘어간다
+el.title.addEventListener('click', () => (M.open ? menuPick() : titleStart()));
+el.frame.addEventListener('pointerdown', () => el.frame.focus({ preventScroll: true }));
+
+function goTouch() {
+  if (document.body.classList.contains('touch')) return;
+  document.body.classList.add('touch');
+  el.startLine.textContent = '화면을 눌러 시작'; el.keysLine.textContent = '왼쪽 스틱으로 이동, 오른쪽 버튼으로 결정';
+  R.tipKey = null; fit();
+}
+if (matchMedia('(hover:none) and (pointer:coarse)').matches) goTouch();
+addEventListener('touchstart', goTouch, { once: true, passive: true });
+
+{ // 터치 스틱
+  const base = el.stick, max = 36; let id = null;
+  const set = e => {
+    const r = base.getBoundingClientRect();
+    let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy);
+    if (d > max) { dx *= max / d; dy *= max / d; }
+    joy.x = dx / max; joy.y = dy / max;
+    if (M.open || talking()) { if (Math.abs(joy.y) > 0.6 && !base.dataset.nav) { base.dataset.nav = '1'; talking() ? moveSel(Math.sign(joy.y)) : menuMove(Math.sign(joy.y)); } else if (Math.abs(joy.y) < 0.3) delete base.dataset.nav; }
+    base.style.setProperty('--kx', Math.round(dx) + 'px'); base.style.setProperty('--ky', Math.round(dy) + 'px');
+  };
+  const stop = e => { if (e.pointerId !== id) return; id = null; joy.x = joy.y = 0; delete base.dataset.nav; base.style.setProperty('--kx', '0px'); base.style.setProperty('--ky', '0px'); };
+  base.addEventListener('pointerdown', e => { e.preventDefault(); id = e.pointerId; try { base.setPointerCapture(id); } catch (err) {} set(e); });
+  base.addEventListener('pointermove', e => { if (e.pointerId === id) set(e); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) base.addEventListener(ev, stop);
+}
+
+/* ═══════════ Art ═══════════ */
+// 색은 이 팔레트에서만 고른다. 밝은 곳 기준 색이고, 어둠은 조명 단계에서 입힌다.
+const PAL = {
+  k: '#0d1016', K: '#1c222c', M: '#2a323b', n: '#3b4650', N: '#53626e', g: '#70808a',      // 먹, 돌
+  d: '#2e1e14', D: '#4d3320', w: '#74512e', W: '#96703e', z: '#b58a4c',                    // 나무
+  y: '#b98c3c', Y: '#f2c45c', L: '#fff0b4',                                                // 놋쇠, 불빛
+  q: '#91876a', p: '#cdc19e', P: '#efe6ca',                                                // 종이, 뼈
+  r: '#6f2822', R: '#a9442f',                                                              // 붉은색
+  t: '#1f332d', T: '#35584a', G: '#5e8c72', e: '#a5d0b0',                                  // 녹색 돌
+  s: '#dcae84', S: '#b3825d', c: '#3b5d75', C: '#26414f',                                  // 살, 외투
+  b: '#5c6c80', v: '#473f5e', u: '#6b6a48', h: '#36261b', H: '#543d2a', o: '#171a21',      // 책, 모자, 바지
+  j: '#6d7a63', J: '#4b5646', i: '#8f9b82', f: '#2f6b6a', F: '#4d9790',                    // 구울, 어인
+};
+const px = (g, color, x, y, w, h) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+// 글자 한 칸이 픽셀 하나. '.'은 투명. swap으로 일부 색만 바꿔 찍을 수 있다.
+function sprite(rows, swap) {
+  if (rows.some(r => r.length !== rows[0].length)) console.error('스프라이트 줄 길이가 다르다: ' + rows.map(r => r.length).join(',') + ' ' + rows[0]);
+  const c = canvas(rows[0].length, rows.length), g = c.getContext('2d');
+  rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) { const col = (swap && swap[row[x]]) || PAL[row[x]]; if (col) px(g, col, x, y, 1, 1); } });
+  return c;
+}
+const sym = (half, swap) => sprite(half.map(r => r + [...r].reverse().join('')), swap);   // 왼쪽 절반만 찍고 좌우로 펼친다
+function mirror(src) {
+  const c = canvas(src.width, src.height), g = c.getContext('2d');
+  g.imageSmoothingEnabled = false; g.translate(src.width, 0); g.scale(-1, 1); g.drawImage(src, 0, 0);
+  return c;
+}
+function white(src) {                                   // 맞았을 때 번쩍이는 흰 실루엣
+  const c = canvas(src.width, src.height), g = c.getContext('2d');
+  g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-in'; px(g, PAL.P, 0, 0, c.width, c.height);
+  return c;
+}
+function hash(x, y) {                                   // 좌표로 고정된 무작위 값 0..1
+  let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0;
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+
+const HEAD_FRONT = ['...kkkkkk...', '..khHHHhhk..', '.khHHhhhhhk.', '.khhhhhhhhk.', 'kkkkkkkkkkkk', '.kssssssssk.', '.kssksskssk.', '.kSssssssSk.', '..kSssssSk..'];
+const BODY_FRONT = ['..kcPPPPCk..', '..kccPPcCk..', '..kccccCCk..', '..kccccCCk..', '..kscccCsk..', '..kkcccCkk..', '..kccccCCk..'];
+const HEAD_BACK = ['...kkkkkk...', '..khHHHhhk..', '.khHHhhhhhk.', '.khhhhhhhhk.', '.khhhhhhhhk.', '.khhhhhhhhk.', '.kShhhhhhSk.', '.kSshhhhsSk.', '..kSssssSk..'];
+const BODY_BACK = ['..kccccCCk..', '..kccccCCk..', '..kcccCCCk..', '..kcccCCCk..', '..kscccCsk..', '..kkcccCkk..', '..kccccCCk..'];
+const LEGS = [
+  ['...kookook..', '...kookook..', '...kookook..', '...kkkkkkk..'],     // 서 있기
+  ['...kookook..', '...kookook..', '...kookkkk..', '...kkkk.....'],     // 왼발
+  ['...kookook..', '...kookook..', '...kkkkook..', '......kkkk..'],     // 오른발
+];
+const SIDE = ['...kkkkkk...', '..khHHHhhk..', '.khHHhhhhhk.', '.khhhhhhhhk.', '.kkkkkkkkkkk', '.khhsssssk..', '.khhsssksk..', '.khSsssssk..', '..kSsssSk...',
+  '...kcPPCk...', '...kccCCk...', '...kccCCk...', '...kcscCk...', '...kccCCk...', '...kccCCk...', '...kccCCk...'];
+const SIDE_LEGS = [['....kook....', '....kook....', '....kook....', '....kkkkk...'], ['...kookook..', '..kook.kook.', '..kkk...kook', '.........kkk']];
+// 직업마다 외투와 모자 색만 바꿔 찍는다.
+const LOOK = {
+  scholar: null,
+  janitor: { c: '#7d6c48', C: '#5a4d34', h: '#4a525b', H: '#6a7680' },
+  sleuth: { c: '#a2875b', C: '#7b6442', h: '#241f1c', H: '#3a322c' },
+};
+function heroSet(swap) {
+  const set = { down: LEGS.map(l => sprite([...HEAD_FRONT, ...BODY_FRONT, ...l], swap)), up: LEGS.map(l => sprite([...HEAD_BACK, ...BODY_BACK, ...l], swap)), right: SIDE_LEGS.map(l => sprite([...SIDE, ...l], swap)) };
+  set.left = set.right.map(mirror);
+  return set;
+}
+const SPR = {
+  hero: { scholar: heroSet(LOOK.scholar), janitor: heroSet(LOOK.janitor), sleuth: heroSet(LOOK.sleuth) },
+  lantern: sprite(['..k..', '.k.k.', 'kkkkk', 'kYLYk', 'kYLYk', 'kYYYk', 'kkkkk']),
+  lanternOff: sprite(['..k..', '.k.k.', 'kkkkk', 'knnnk', 'knnnk', 'knnnk', 'kkkkk']),
+  lectern: sprite(['.kkkkkkkkkkkkkk.', 'kPPPPPPqPPPPPPPk', 'kPqqqqPqPqqqqqPk', 'kPPPPPPqPPPPPPPk', 'kPqqqPPqPqqqqPPk', 'kPPPPPPqPPPPPPPk', 'kPqqqqPqPqqqPPPk', 'kppppppqpppppppk', 'kkkkkkkkkkkkkkkk',
+    '.kWWWWWWWWWWWWk.', '.kwwwwwwwwwwwwk.', '..kkkkkkkkkkkk..', '......kwDk......', '......kwDk......', '......kwDk......', '......kwDk......', '......kwDk......', '.....kkwDkk.....', '....kwwwDDDk....', '...kwwwwDDDDk...', '...kkkkkkkkkk...']),
+  pile: sprite(['................', '...kkkkkkkkkk...', '...kyyyyyyyyk...', '...kyyyyyyyyk...', '...kPPPPPPPPk...', '..kkkkkkkkkkkk..', '..kbbbbbbbbbbk..', '..kbbbbbbbbbbk..', '..kPPPPPPPPPPk..',
+    '.kkkkkkkkkkkkkk.', '.krrrrrrrrrrrrk.', '.krrrrRRrrrrrrk.', '.krrrrrrrrrrrrk.', '.kPPPPPPPPPPPPk.', '.kkkkkkkkkkkkkk.']),
+  // 맵 위의 적
+  rat: sprite(['.......kk...', '...kkkkSSk..', '.kkDDDDDDDk.', 'kPDRDDDDDDkk', '.kkDDDDDDk.k', '..kDkkkDDk.k', '..kk..kkk.k.']),
+  cultist: sprite(['...kkkkkk...', '..krrrrrrk..', '.krrRRRRrrk.', '.krRkkkkRrk.', '.krkkkkkkrk.', '.krkYkkYkrk.', '.krRkkkkRrk.', '..krRRRRrk..', '...krrrrk...',
+    '..krrRRrrk..', '..krrRRrrk..', '..krrrrrrk..', '..krryyrrk..', '..ksrrrrsk..', '..kkrrrrkk..', '..krrrrrrk..', '..krrRRrrk..', '..krrRRrrk..', '.krrrRRrrrk.', '.kkkkkkkkkk.']),
+  ghoul: sprite(['............', '...kkkkkk...', '..kjjjjjjk..', '.kjYjjjjYjk.', '.kjjjkkjjjk.', '.kjkPkkPkjk.', '..kjjjjjjk..', '.kkjjjjjjkk.', 'kjjkjjjjkjjk', 'kjjkjjjjkjjk',
+    'kjjkjJJjkjjk', 'kjjkjjjjkjjk', 'kjk.kddk.kjk', 'kPk.kddk.kPk', '.k.kjjjjk.k.', '...kjkkjk...', '...kjkkjk...', '..kkPkkPkk..']),
+  fishman: sprite(['.....kk.....', '....kFFk....', '...kffffk...', '..kffffffk..', '.kfYkffkYfk.', '.kffffffffk.', '.kfkkkkkkfk.', '..kfPkPkfk..', '...kffffk...', '..kkfeefkk..',
+    '.kffkeekffk.', '.kfkfeefkfk.', '.kfkfeefkfk.', '.kFkfeefkFk.', '.kk.kffk.kk.', '....kffk....', '...kfkkfk...', '...kfkkfk...', '..kFfkkfFk..', '..kkkkkkkk..']),
+  harper: sprite(['...kkkkkk...', '..kPPPPPPk..', '.kPPppppPPk.', '.kPssssssPk.', '.kskksskksk.', '.kSssssssSk.', '.kSsppppsSk.', '..kSssssSk..', '...kkPPkk...', '..kwwPrwwk..',
+    '..kwwwrwWk..', '..kwwwwwWk..', '..kwwywwWkkk', '..kswwwwWkKk', '..kkwwwWkkKk', '..kwwwwWWkKk', '...kDDkDDkk.', '...kDDkDDk..', '...kDDkDDk..', '...kkkkkkk..']),
+};
+// 전투 화면의 적. 왼쪽 절반만 찍고 펼친다.
+const BIG = {
+  rats: sprite([
+    '..........kkk.......................', '.........kSSSk..kkkkkkk.............', '.....kkkkkSSkkkkwwwwwwwkkk..........', '...kkDDDDDkkDDwwwwwwwwwwwDkk........',
+    '..kDDDRkDDDDDDDwwwwwwwwwDDDDk.......', '.kDDDDkkDDDDDDDDDwwwwwDDDDDDDk......', 'ksDDDDDDDDDDDDDDDDDDDDDDDDDDDDk.....', 'kkDDDDDDDDDDDDDDDDDDDDDDDDDDDdk.....',
+    '.kPkPDDDDDdDDDDDDDDDDDDDDDDDddk.....', '..kkkkdDDDddDDDDDDDDDDDDDDDdddk.....', '......kddDDkkddDDDDDDDDdddddkk......', '......kssk..kkkdddDDkkkkddk.........',
+    '......kkkk......kddDk..kssk.........', '................ksssk..kkkk.........', '................kkkkk...............']),
+  cultist: sym(['........kkk', '......kkrrr', '.....krrrRR', '....krrRRRR', '....krRRRkk', '...krrRRkkk', '...krrRkkYk', '...krrRkkkk', '...krrRRkkk', '....krrRRkk', '....kkrrRRR', '...krrrrrRR',
+    '..krrRrrrrr', '.krrRRrrrrr', '.krRRrkrrrr', 'krrRRkkrrrr', 'krRRrk.krrr', 'krRrk..kryy', 'kssk...krrr', 'kssk..krrrr', '.kk...krrRr', '......krrRr', '.....krrrRr', '.....krrRRr',
+    '.....krrRrr', '....krrrRrr', '....krrRRrr', '....krrRrrr', '...krrrRrrr', '...krrRRrrr', '...krrRrrrr', '..krrrRrrrr', '..krrRRrrrr', '..krrRrrrrr', '..kkkkkkkkk']),
+  ghoul: sym(['...........kkkk', '.........kkjjjj', '....kkk.kjjiijj', '..kkjjjkkjYkjjj', '.kjjjiijkjjjjjk', 'kjjiijjjkjjkPkP', 'kjijjjjjjkkPkPk', 'kjjjjjjjjjjkkkk', 'kjjjJjjjjjjjjjj',
+    'kjjJkjjjjjijjjj', 'kjjJkjjjjiijjjj', 'kjjJk.kjjjjjjjJ', 'kjjJk.kjjjjjjJJ', 'kjjJk.kjjjjjJJJ', 'kjjJk..kjjjjjJJ', 'kjjJk..kjjjjjjJ', 'kjjJk..kJjjjjjj', 'kjjJk..kJJjjjjj', 'kjjJk..kdDDDDDD',
+    'kjJJk..kdDdDDdD', 'kjJk...kddDdDDd', 'kjJk...kjjkdDdk', 'kjjk..kjjjJkddk', 'kjjjk.kjjjJk.kk', 'kPjPk.kjjJJk...', 'kPkPk.kjjJk....', '.k.k..kjjJk....', '......kjjJk....', '.....kjjjJk....',
+    '.....kjjJJk....', '....kjjjjJk....', '...kjjPjPjk....', '...kkkkkkkk....']),
+  fishman: sym(['............kk', '...........kFk', '..........kFFk', '.........kfFFf', '.......kkffFFf', '......kfffffff', '.....kffFFffff', '....kffFYYkfff', '....kffFYYYfff', '...kkfffFFffff',
+    '..kFkfffffffff', '..kFFkfkkkkkkk', '...kFkfkPkPkPk', '....kkffkkkkkk', '.....kfffeeeee', '...kkffffeeeee', '..kfffkffeeeee', '.kffFfkffeeeee', '.kfFfk.kffeeee', 'kffFk..kffeeee',
+    'kfFfk..kffeeee', 'kfFfk..kfffeee', 'kffFk..kfffeee', 'kffFk..kffffee', 'kfFfk..kfffffe', 'kffk...kffffff', 'kFfFk..kfftfff', 'kFkFk..kfftfff', '.k.k...kfffkkk', '.......kfftk..',
+    '......kffftk..', '......kfffk...', '......kfftk...', '......kfftk...', '.....kffftk...', '.....kfftk....', '....kFffftk...', '...kFFfFfFk...', '...kkkkkkkk...']),
+  harper: sym(['.........kkkk', '.......kkPPPP', '......kPPPppp', '.....kPPppsss', '.....kPpsssss', '.....kPskkkss', '.....kpskgkss', '.....kSskkkss', '......kSsssSs', '......kSspppp',
+    '.......kSsskk', '.......kkSsss', '......kkPkSSS', '....kkwwPPkrr', '...kwwWwwPPrr', '..kwwWWwwwPrr', '.kwwWwkwwwwrr', '.kwWwk.kwwwrr', 'kwwWk..kwwwwr', 'kwWwk..kwwwww',
+    'kwWwk..kwwyww', 'kwwWk..kwwwww', 'kwWwk..kwwyww', 'kwwk...kwwwww', 'kssk...kwwwww', 'kssk...kwwWww', '.kk....kDDDDD', '.......kDDdDD', '.......kDDdDD', '.......kDDdkk',
+    '.......kDDdk.', '.......kDDdk.', '.......kDDdk.', '.......kDDdk.', '.......kDDdk.', '......kkooook', '......kooookk', '......kkkkkk.']),
+};
+{ const g = BIG.rats.getContext('2d'); for (const [x, y] of [[31, 8], [32, 8], [33, 8], [34, 7], [35, 6], [35, 5], [34, 4], [33, 3]]) px(g, PAL.S, x, y, 1, 1); }                    // 큰 쥐의 꼬리
+{ const g = BIG.cultist.getContext('2d'); px(g, PAL.k, 19, 9, 3, 12); px(g, PAL.g, 20, 10, 1, 9); px(g, PAL.y, 19, 19, 3, 1); }               // 광신도의 단검
+{ const g = BIG.harper.getContext('2d'); g.clearRect(19, 16, 7, 11); px(g, PAL.Y, 16, 6, 1, 1); }                                            // 교수의 오른팔 자리는 비워 두고 촉수를 따로 그린다
+const FLASH = {}; for (const k in BIG) FLASH[k] = white(BIG[k]);
+SPR.ratL = mirror(SPR.rat);
+for (const k of ['cultist', 'ghoul', 'fishman', 'harper']) SPR[k + 'L'] = mirror(SPR[k]);
+
+// 가구는 사각형을 쌓아서 그린다.
+SPR.desk = (() => {                                      // 위쪽 6줄은 램프 갓이 올라갈 자리
+  const c = canvas(48, 36), g = c.getContext('2d');
+  px(g, PAL.k, 0, 6, 48, 30);
+  px(g, PAL.W, 1, 7, 46, 18); px(g, PAL.z, 1, 7, 46, 1); px(g, PAL.w, 1, 24, 46, 1);
+  px(g, PAL.w, 1, 26, 46, 9); px(g, PAL.D, 1, 26, 46, 1);
+  for (const dx of [3, 25]) { px(g, PAL.D, dx, 28, 20, 6); px(g, PAL.w, dx + 1, 29, 18, 4); px(g, PAL.y, dx + 9, 30, 2, 1); }
+  px(g, PAL.k, 4, 9, 17, 12); px(g, PAL.P, 5, 10, 15, 10); px(g, PAL.q, 12, 10, 1, 10);
+  for (let i = 0; i < 4; i++) { px(g, PAL.q, 6, 11 + i * 2, 5 - (i & 1), 1); px(g, PAL.q, 14, 11 + i * 2, 5 - ((i + 1) & 1) * 2, 1); }
+  px(g, PAL.q, 22, 16, 9, 7); px(g, PAL.p, 22, 15, 8, 7); px(g, PAL.q, 23, 17, 5, 1); px(g, PAL.q, 23, 19, 4, 1);
+  px(g, PAL.k, 23, 9, 4, 4); px(g, PAL.n, 24, 10, 2, 1);
+  px(g, PAL.k, 35, 18, 10, 4); px(g, PAL.y, 36, 19, 8, 2); px(g, PAL.Y, 37, 19, 3, 1);
+  px(g, PAL.k, 38, 8, 4, 10); px(g, PAL.y, 39, 8, 2, 10);
+  px(g, PAL.k, 32, 0, 16, 8); px(g, PAL.T, 33, 1, 14, 5); px(g, PAL.G, 33, 1, 14, 1); px(g, PAL.t, 33, 5, 14, 1); px(g, PAL.L, 34, 6, 12, 1);
+  return c;
+})();
+SPR.table = (() => {                                     // 위쪽 8줄은 양초 자리. 불꽃은 따로 그린다
+  const c = canvas(28, 30), g = c.getContext('2d');
+  px(g, PAL.k, 0, 8, 28, 16); px(g, PAL.W, 1, 9, 26, 10); px(g, PAL.z, 1, 9, 26, 1); px(g, PAL.w, 1, 19, 26, 4); px(g, PAL.D, 1, 19, 26, 1);
+  px(g, PAL.k, 1, 24, 4, 6); px(g, PAL.D, 2, 24, 2, 5); px(g, PAL.k, 23, 24, 4, 6); px(g, PAL.D, 24, 24, 2, 5);
+  px(g, PAL.k, 3, 11, 11, 7); px(g, PAL.v, 4, 12, 9, 5); px(g, PAL.p, 4, 16, 9, 1);
+  px(g, PAL.k, 17, 15, 8, 3); px(g, PAL.y, 18, 16, 6, 1);
+  px(g, PAL.k, 19, 5, 4, 11); px(g, PAL.P, 20, 6, 2, 10); px(g, PAL.p, 21, 8, 1, 8);
+  return c;
+})();
+SPR.chest = [false, true].map(open => {
+  const c = canvas(14, 13), g = c.getContext('2d');
+  if (open) { px(g, PAL.k, 0, 0, 14, 6); px(g, PAL.D, 1, 1, 12, 4); px(g, PAL.w, 1, 1, 12, 1); }
+  px(g, PAL.k, 0, 4, 14, 9);
+  if (open) px(g, PAL.d, 1, 5, 12, 3); else { px(g, PAL.W, 1, 5, 12, 3); px(g, PAL.z, 1, 5, 12, 1); }
+  px(g, PAL.w, 1, 8, 12, 4); px(g, PAL.n, 1, 8, 12, 1); px(g, PAL.n, 3, 5, 1, 7); px(g, PAL.n, 10, 5, 1, 7);
+  if (!open) px(g, PAL.Y, 6, 7, 2, 3);
+  return c;
+});
+SPR.crate = (() => {
+  const c = canvas(14, 16), g = c.getContext('2d');
+  px(g, PAL.k, 0, 0, 14, 16); px(g, PAL.W, 1, 1, 12, 4); px(g, PAL.z, 1, 1, 12, 1); px(g, PAL.w, 1, 5, 12, 10);
+  px(g, PAL.D, 1, 5, 12, 1); px(g, PAL.D, 1, 9, 12, 1); px(g, PAL.D, 1, 14, 12, 1); px(g, PAL.D, 1, 5, 1, 10); px(g, PAL.D, 12, 5, 1, 10);
+  for (let i = 0; i < 8; i++) px(g, PAL.D, 3 + i, 6 + i, 1, 1);
+  return c;
+})();
+SPR.barrel = (() => {
+  const c = canvas(12, 16), g = c.getContext('2d');
+  px(g, PAL.k, 1, 0, 10, 16); px(g, PAL.k, 0, 3, 12, 10);
+  px(g, PAL.d, 2, 1, 8, 2); px(g, PAL.w, 1, 3, 10, 10); px(g, PAL.w, 2, 13, 8, 2);
+  for (let x = 3; x < 11; x += 3) px(g, PAL.D, x, 3, 1, 12);
+  px(g, PAL.W, 1, 3, 1, 10); px(g, PAL.n, 1, 5, 10, 1); px(g, PAL.n, 1, 11, 10, 1);
+  return c;
+})();
+SPR.stove = (() => {                                     // 난로. 화구의 불은 따로 그린다
+  const c = canvas(18, 30), g = c.getContext('2d');
+  px(g, PAL.k, 6, 0, 6, 12); px(g, PAL.n, 7, 0, 4, 12); px(g, PAL.N, 7, 0, 1, 12);
+  px(g, PAL.k, 0, 10, 18, 17); px(g, PAL.M, 1, 11, 16, 15); px(g, PAL.n, 1, 11, 16, 2); px(g, PAL.N, 1, 11, 16, 1);
+  px(g, PAL.k, 4, 16, 10, 7); px(g, PAL.r, 5, 17, 8, 5);
+  px(g, PAL.k, 1, 27, 4, 3); px(g, PAL.k, 13, 27, 4, 3);
+  return c;
+})();
+SPR.cot = (() => {
+  const c = canvas(30, 16), g = c.getContext('2d');
+  px(g, PAL.k, 0, 2, 30, 14); px(g, PAL.D, 1, 3, 28, 12); px(g, PAL.p, 2, 4, 26, 8); px(g, PAL.P, 3, 5, 7, 5); px(g, PAL.b, 12, 4, 16, 8); px(g, PAL.v, 12, 10, 16, 2);
+  px(g, PAL.k, 1, 13, 3, 3); px(g, PAL.k, 26, 13, 3, 3);
+  return c;
+})();
+SPR.pillar = (() => {
+  const c = canvas(16, 44), g = c.getContext('2d');
+  px(g, PAL.k, 0, 0, 16, 6); px(g, PAL.g, 1, 1, 14, 4); px(g, PAL.N, 1, 4, 14, 1);
+  px(g, PAL.k, 2, 6, 12, 32); px(g, PAL.N, 3, 6, 10, 32); px(g, PAL.g, 3, 6, 2, 32); px(g, PAL.n, 10, 6, 3, 32);
+  for (let y = 12; y < 36; y += 9) px(g, PAL.n, 3, y, 10, 1);
+  px(g, PAL.k, 0, 38, 16, 6); px(g, PAL.N, 1, 39, 14, 4); px(g, PAL.n, 1, 42, 14, 1);
+  return c;
+})();
+SPR.brazier = (() => {                                   // 화로. 불꽃은 따로 그린다
+  const c = canvas(12, 14), g = c.getContext('2d');
+  px(g, PAL.k, 0, 2, 12, 5); px(g, PAL.n, 1, 3, 10, 3); px(g, PAL.N, 1, 3, 10, 1); px(g, PAL.R, 3, 2, 6, 1);
+  px(g, PAL.k, 4, 7, 4, 4); px(g, PAL.n, 5, 7, 2, 4); px(g, PAL.k, 1, 11, 10, 3); px(g, PAL.n, 2, 12, 8, 1);
+  return c;
+})();
+SPR.candle = (() => {
+  const c = canvas(8, 18), g = c.getContext('2d');
+  px(g, PAL.k, 2, 4, 4, 9); px(g, PAL.P, 3, 5, 2, 8); px(g, PAL.k, 3, 13, 2, 3); px(g, PAL.y, 3, 13, 2, 2); px(g, PAL.k, 0, 15, 8, 3); px(g, PAL.y, 1, 16, 6, 1);
+  return c;
+})();
+SPR.altar = (() => {
+  const c = canvas(48, 30), g = c.getContext('2d');
+  px(g, PAL.k, 0, 6, 48, 24); px(g, PAL.g, 1, 7, 46, 10); px(g, PAL.N, 1, 16, 46, 1); px(g, PAL.N, 1, 17, 46, 12); px(g, PAL.n, 1, 27, 46, 2);
+  for (let x = 8; x < 46; x += 10) px(g, PAL.n, x, 18, 1, 9);
+  px(g, PAL.r, 14, 7, 20, 14); px(g, PAL.R, 15, 7, 18, 9); px(g, PAL.y, 14, 20, 20, 1);
+  px(g, PAL.k, 16, 8, 16, 8); px(g, PAL.P, 17, 9, 14, 6); px(g, PAL.q, 24, 9, 1, 6);
+  for (let i = 0; i < 3; i++) { px(g, PAL.q, 18, 10 + i * 2, 5, 1); px(g, PAL.q, 26, 10 + i * 2, 4, 1); }
+  for (const x of [4, 41]) { px(g, PAL.k, x, 1, 4, 9); px(g, PAL.P, x + 1, 2, 2, 7); }
+  return c;
+})();
+SPR.hatch = [false, true].map(open => {
+  const c = canvas(18, 14), g = c.getContext('2d');
+  px(g, PAL.k, 0, 0, 18, 14); px(g, PAL.n, 1, 1, 16, 12); px(g, PAL.N, 1, 1, 16, 1); px(g, PAL.k, 3, 3, 12, 8);
+  if (open) { px(g, PAL.w, 6, 3, 1, 8); px(g, PAL.w, 11, 3, 1, 8); for (let y = 4; y < 11; y += 3) px(g, PAL.w, 6, y, 6, 1); }
+  else { for (let x = 5; x < 15; x += 3) px(g, PAL.N, x, 3, 1, 8); px(g, PAL.N, 3, 6, 12, 1); }
+  return c;
+});
+SPR.drain = SPR.hatch[0];
+
+/* ═══════════ View ═══════════ */
+const view = el.cv.getContext('2d');
+const scene = canvas(W, H), sctx = scene.getContext('2d', { willReadFrequently: true });
+const bg = canvas(W, H), lit = view.createImageData(W, H);
+const BOOKS = [PAL.r, PAL.b, PAL.y, PAL.v, PAL.u, PAL.T, PAL.R, PAL.D];
+const SLOTS = { 1: [160], 2: [112, 208], 3: [72, 148, 224] }, BASE = 106;   // 전투 화면에서 적이 서는 자리와 발밑 높이
+
+function circle(cx, cy, r) {                            // 한 줄짜리 원을 픽셀 좌표로
+  const pts = [];
+  for (let x = r, y = 0, err = 1 - r; x >= y; y++) {
+    for (const [a, b] of [[x, y], [y, x], [-y, x], [-x, y], [-x, -y], [-y, -x], [y, -x], [x, -y]]) pts.push([cx + a, cy + b]);
+    if (err < 0) err += 2 * y + 3; else { x--; err += 2 * (y - x) + 3; }
+  }
+  return pts;
+}
+const CHALK = [...circle(SIGIL.x, SIGIL.y, SIGIL.r), ...circle(SIGIL.x, SIGIL.y, SIGIL.r - 6)].filter(([x, y]) => hash(x, y) > 0.14);   // 군데군데 끊긴 분필 선
+const MARKS = ['010111010', '101010101', '111101111', '110011110', '011110011', '100111001', '111010010', '101111101', '010101010'];
+
+function paintFloor(g, kind, y0, y1, x0 = ROOM.x0, x1 = ROOM.x1) {
+  if (kind === 'wood') {
+    const wood = ['#6b4a2c', PAL.w, '#62432a', '#7a5631'];
+    for (let r = 0, y = y0; y < y1; r++, y += 8) {
+      for (let x = x0 - ((r * 23) % 44), n = 0; x < x1; n++) {
+        const len = 36 + Math.floor(hash(n, r) * 3) * 8, a = Math.max(x, x0), b = Math.min(x + len, x1);
+        if (b > a) {
+          px(g, wood[Math.floor(hash(n + 5, r * 3) * 4)], a, y, b - a, 8);
+          for (let gx = a + 2; gx < b - 4; gx += 3) if (hash(gx, r) > 0.8) px(g, '#5a3e25', gx, y + 1 + Math.floor(hash(gx + 1, r) * 5), 2 + Math.floor(hash(gx, r + 7) * 3), 1);   // 나뭇결
+          px(g, PAL.D, b - 1, y, 1, 8); if (b - a > 8) { px(g, PAL.d, b - 4, y + 2, 1, 1); px(g, PAL.d, b - 4, y + 5, 1, 1); }
+        }
+        x += len;
+      }
+      px(g, PAL.D, x0, y + 7, x1 - x0, 1);
+    }
+    return;
+  }
+  const tone = ['#46535e', '#3f4b56', '#4b5964', '#414e59'];           // 판석
+  for (let r = 0, y = y0; y < y1; r++, y += 12) {
+    for (let x = x0 - ((r * 13) % 24), n = 0; x < x1; n++) {
+      const len = 20 + Math.floor(hash(n, r + 60) * 2) * 8, a = Math.max(x, x0), b = Math.min(x + len, x1);
+      if (b > a) {
+        px(g, tone[Math.floor(hash(n + 2, r * 5 + 3) * 4)], a, y, b - a, 12); px(g, '#566470', a, y, b - a, 1); px(g, PAL.M, b - 1, y, 1, 12);
+        if (hash(n, r + 90) > 0.72 && b - a > 10) { px(g, PAL.M, a + 4, y + 3, 1, 3); px(g, PAL.M, a + 5, y + 6, 2, 1); px(g, PAL.M, a + 7, y + 7, 1, 2); }   // 금
+        if (hash(n + 1, r + 33) > 0.66 && b - a > 8) { px(g, PAL.T, a + 2, y + 9, 3, 1); px(g, PAL.t, a + 3, y + 10, 4, 1); }                                  // 이끼
+      }
+      x += len;
+    }
+    px(g, PAL.M, x0, y + 11, x1 - x0, 1);
+  }
+}
+function paintWall(g, kind) {
+  const rough = kind === 'rough';
+  px(g, PAL.M, 0, 0, W, 32);
+  for (let r = 0; r < 4; r++) for (let c = -1; c < 21; c++) {
+    const x = c * 16 + (r % 2) * 8, y = r * 8, v = hash(c, r + (rough ? 70 : 40));
+    px(g, rough ? (v > 0.7 ? '#36414b' : v > 0.3 ? '#414e59' : '#3a4650') : (v > 0.85 ? PAL.n : v > 0.4 ? PAL.N : '#4c5a66'), x, y, 15, 7);
+    px(g, rough ? PAL.N : PAL.g, x, y, 15, 1); px(g, rough ? PAL.M : PAL.n, x, y + 6, 15, 1);
+    if (v < 0.12) { px(g, PAL.M, x + 5, y + 2, 1, 2); px(g, PAL.M, x + 6, y + 4, 1, 2); }
+    if (rough && v > 0.82) { px(g, PAL.T, x + 3, y + 5, 5, 1); px(g, PAL.t, x + 4, y + 6, 6, 1); px(g, PAL.T, x + 6, y + 7, 1, 2); }               // 이끼와 물자국
+  }
+  if (rough) { px(g, PAL.K, 0, 0, W, 2); px(g, PAL.n, 0, 29, W, 3); px(g, PAL.M, 0, 31, W, 1); }
+  else { px(g, PAL.d, 0, 0, W, 3); px(g, PAL.D, 0, 2, W, 1); px(g, PAL.D, 0, 28, W, 4); px(g, PAL.w, 0, 28, W, 1); px(g, PAL.d, 0, 31, W, 1); }      // 들보와 걸레받이
+  px(g, PAL.M, 0, 32, 16, 160); px(g, PAL.M, 304, 32, 16, 160); px(g, PAL.M, 0, 176, W, 16);                                                         // 옆벽과 앞벽의 윗면
+  for (let y = 40; y < 176; y += 8) { px(g, PAL.K, 0, y, 15, 1); px(g, PAL.K, 305, y, 15, 1); }
+  for (let x = 8; x < W; x += 16) px(g, PAL.K, x, 177, 1, 15);
+  px(g, PAL.n, 15, 32, 1, 145); px(g, PAL.n, 304, 32, 1, 145); px(g, PAL.n, 16, 176, 288, 1);
+}
+function paintExit(g, ex, room) {
+  const a = ex.at;
+  if (ex.side === 'N') {
+    px(g, PAL.k, a - 17, 1, 34, 31); px(g, PAL.g, a - 16, 2, 32, 4); px(g, PAL.g, a - 16, 6, 4, 26); px(g, PAL.g, a + 12, 6, 4, 26);                // 문틀
+    for (let y = 9; y < 32; y += 7) { px(g, PAL.n, a - 16, y, 4, 1); px(g, PAL.n, a + 12, y, 4, 1); }
+    px(g, PAL.n, a - 6, 2, 1, 4); px(g, PAL.n, a + 5, 2, 1, 4);
+    if (ex.style !== 'door') return px(g, '#07090c', a - 12, 6, 24, 26);                                                                            // 철문과 아치는 안쪽이 어둡다
+    px(g, PAL.w, a - 12, 6, 24, 26);
+    for (let x = a - 12; x < a + 12; x += 6) { px(g, '#684828', x, 6, 3, 26); px(g, PAL.D, x + 5, 6, 1, 26); }
+    for (const y of [10, 25]) { px(g, PAL.n, a - 12, y, 24, 2); px(g, PAL.K, a - 12, y + 2, 24, 1); for (let x = a - 10; x < a + 12; x += 5) px(g, PAL.g, x, y, 1, 1); }
+    px(g, PAL.k, a + 4, 16, 5, 6); px(g, PAL.y, a + 5, 17, 3, 4); px(g, PAL.k, a + 6, 18, 1, 2); px(g, PAL.k, a - 1, 19, 1, 2); px(g, PAL.k, a - 12, 31, 24, 1);
+  } else if (ex.side === 'S') {
+    paintFloor(g, room.floor, 176, 192, a - 13, a + 13);
+    for (let i = 0; i < 8; i++) px(g, `rgba(0,0,0,${0.2 + i * 0.1})`, a - 13, 177 + i * 2, 26, 2);
+    px(g, PAL.g, a - 15, 176, 2, 16); px(g, PAL.g, a + 13, 176, 2, 16);
+  } else {
+    const x = ex.side === 'E' ? 304 : 0;
+    px(g, room.floor === 'wood' ? '#4a3524' : '#353f49', x, a - 13, 16, 26);
+    for (let i = 0; i < 8; i++) px(g, `rgba(0,0,0,${0.12 + i * 0.1})`, ex.side === 'E' ? 304 + i * 2 : 14 - i * 2, a - 13, 2, 26);
+    px(g, PAL.g, x, a - 15, 16, 2); px(g, PAL.g, x, a + 13, 16, 2); px(g, PAL.n, x, a - 13, 16, 1);
+  }
+}
+function paintShelf(g, o, top) {
+  const bot = o.y + o.h, x1 = o.x + o.w, rows = Math.floor((bot - top - 2) / 12);
+  px(g, PAL.k, o.x - 1, top - 1, o.w + 2, bot - top + 2);
+  px(g, PAL.d, o.x, top, o.w, bot - top);
+  px(g, PAL.W, o.x, top, o.w, 1); px(g, PAL.w, o.x, top + 1, o.w, 2);
+  px(g, PAL.w, o.x, top, 2, bot - top); px(g, PAL.D, x1 - 2, top, 2, bot - top);
+  for (let r = 0; r < rows; r++) {
+    const board = top + 13 + r * 12;
+    px(g, PAL.w, o.x + 2, board, o.w - 4, 1); px(g, PAL.D, o.x + 2, board + 1, o.w - 4, 1);
+    for (let x = o.x + 3; x < x1 - 4;) {
+      const bw = 2 + Math.floor(hash(x, r + o.x) * 3), bh = 6 + Math.floor(hash(x + 7, r) * 4), w = Math.min(bw, x1 - 3 - x);
+      const hole = o.gap && r === 1 && x >= o.gap[0] && x < o.gap[1];
+      if (!hole && hash(x, r * 5 + 1) > 0.1) {
+        px(g, BOOKS[Math.floor(hash(x + 3, r + 9) * BOOKS.length)], x, board - bh, w, bh); px(g, 'rgba(255,255,255,.16)', x, board - bh, 1, bh);   // 책등의 밝은 모서리
+        if (w > 2 && hash(x, r + 20) > 0.5) px(g, PAL.p, x, board - bh + 2, w, 1);
+      }
+      x += bw + 1;
+    }
+  }
+  if (o.gap) { px(g, PAL.R, o.gap[0] + 2, top + 22, 9, 3); px(g, PAL.p, o.gap[0] + 3, top + 23, 7, 1); }          // 빈자리에 눕혀 둔 책 한 권
+}
+function paintWater(g, [x, y, w, h], rim) {
+  if (rim) { px(g, PAL.k, x - 5, y - 5, w + 10, h + 10); px(g, PAL.g, x - 4, y - 4, w + 8, h + 8); px(g, PAL.N, x - 4, y + h + 1, w + 8, 3); px(g, PAL.n, x - 1, y - 1, w + 2, h + 2); }
+  else { px(g, PAL.n, x, y - 2, w, 2); px(g, PAL.K, x, y + h, w, 2); }
+  px(g, '#1d3340', x, y, w, h);
+  for (let j = 2; j < h; j += 4) px(g, '#172a35', x, y + j, w, 1);
+  px(g, '#0f1d26', x, y, w, 2);
+}
+// 움직이지 않는 것들(바닥, 벽, 문틀, 벽에 붙은 서가, 물)은 방에 들어갈 때 한 번만 그려 둔다.
+function paintRoom(id) {
+  const room = ROOMS[id], g = bg.getContext('2d');
+  px(g, PAL.k, 0, 0, W, H);
+  paintFloor(g, room.floor, ROOM.y0, ROOM.y1);
+  paintWall(g, room.wall);
+  for (const ex of room.exits) paintExit(g, ex, room);
+  for (let i = 0; i < 4; i++) px(g, `rgba(0,0,0,${0.32 - i * 0.08})`, ROOM.x0, ROOM.y0 + i, ROOM.x1 - ROOM.x0, 1);   // 벽 그림자
+  if (id === 'hall') {                                   // 양탄자
+    px(g, PAL.k, 33, 69, 80, 52); px(g, PAL.r, 34, 70, 78, 50); px(g, PAL.R, 36, 72, 74, 46); px(g, PAL.r, 38, 74, 70, 42);
+    for (let y = 77; y < 114; y += 6) for (let x = 41 + ((y / 6) & 1) * 4; x < 106; x += 8) { px(g, PAL.y, x, y, 1, 1); px(g, '#5a1f1c', x - 1, y + 1, 3, 1); }
+    for (let x = 35; x < 111; x += 2) { px(g, PAL.p, x, 67, 1, 2); px(g, PAL.p, x, 121, 1, 2); }
+  }
+  for (const w of room.water || []) paintWater(g, w, room.pool);
+  for (const [x, y, w, h] of room.bridges || []) {       // 물길을 건너는 널다리
+    px(g, PAL.k, x - 1, y - 3, w + 2, h + 6);
+    for (let i = 0; i < w; i += 4) { px(g, i % 8 ? PAL.w : '#684828', x + i, y - 2, 4, h + 4); px(g, PAL.D, x + i + 3, y - 2, 1, h + 4); }
+    px(g, PAL.D, x, y - 2, w, 1); px(g, PAL.D, x, y + h + 1, w, 1);
+  }
+  if (room.sigil) {                                      // 제단 방의 분필 원
+    g.fillStyle = '#c3cbc4';
+    for (const [x, y] of CHALK) g.fillRect(x, y, 1, 1);
+    px(g, '#2a323b', SIGIL.x - 14, SIGIL.y - 8, 28, 16); px(g, '#1c222c', SIGIL.x - 10, SIGIL.y - 6, 20, 12);     // 한가운데의 젖은 자국
+  }
+  for (const o of room.objs) {
+    if (o.solid && o.kind !== 'shelf') px(g, 'rgba(0,0,0,.28)', o.x + 1, o.y + o.h, o.w - 2, 2);                   // 가구 밑 그림자
+    if (o.kind === 'shelf') { paintShelf(g, o, 9); px(g, 'rgba(0,0,0,.28)', o.x, o.y + o.h + 1, o.w, 2); }
+    if (o.kind === 'ladder') { px(g, PAL.k, o.x, 4, 16, 30); px(g, PAL.w, o.x + 1, 4, 2, 30); px(g, PAL.w, o.x + 13, 4, 2, 30); for (let y = 7; y < 34; y += 5) px(g, PAL.W, o.x + 3, y, 10, 2); }
+    if (o.kind === 'scrawl') for (let i = 0; i < 46; i++) { const sx = o.x + Math.floor(hash(i, 5) * o.w), sy = 8 + Math.floor(hash(i, 9) * 18); px(g, PAL.R, sx, sy, 1 + (i % 3 === 0), 1 + (i % 4 === 0)); }
+    if (o.kind === 'sconce') { px(g, PAL.k, o.x - 1, o.y + 2, 6, 8); px(g, PAL.n, o.x, o.y + 6, 4, 3); px(g, PAL.w, o.x + 1, o.y + 3, 2, 4); }
+  }
+}
+const CASE = {};                                         // 방 가운데에 선 책장은 미리 그려 두고 가구처럼 정렬해서 그린다
+function caseSprite(o) {
+  if (!CASE[o.id]) { const c = canvas(o.w + 2, 36), g = c.getContext('2d'); g.translate(1 - o.x, 0); paintShelf(g, { x: o.x, y: 23, w: o.w, h: 12 }, 1); CASE[o.id] = c; }
+  return CASE[o.id];
+}
+
+function flame(g, x, y, t, k = 0) {                      // 두세 장면을 번갈아 보여 주는 불꽃
+  const f = reduced ? 0 : Math.floor(t * 9 + k) % 3;
+  px(g, PAL.R, x - 1, y - 1, 4, 2); px(g, PAL.Y, x, y - 3 - (f === 1), 2, 3 + (f === 1)); px(g, PAL.Y, x - 1 + (f === 2) * 2, y - 2, 1, 2); px(g, PAL.L, x, y - 1, 1, 1);
+}
+const DRAWOBJ = {
+  desk: (g, o) => g.drawImage(SPR.desk, o.x, o.y + o.h - 36),
+  table: (g, o, t) => { g.drawImage(SPR.table, o.x, o.y + o.h - 30); flame(g, o.x + 20, o.y + o.h - 25, t, o.x); },
+  pile: (g, o) => g.drawImage(SPR.pile, o.x, o.y + o.h - 15),
+  chest: (g, o) => g.drawImage(SPR.chest[S.flags[o.id] ? 1 : 0], o.x, o.y + o.h - 13),
+  crate: (g, o) => g.drawImage(SPR.crate, o.x, o.y + o.h - 16),
+  barrel: (g, o) => g.drawImage(SPR.barrel, o.x, o.y + o.h - 16),
+  stove: (g, o, t) => { g.drawImage(SPR.stove, o.x - 1, o.y + o.h - 30); if (S.rest[o.on === 'hallStove' ? 'hall' : 'camp'] > 0 || S.scene !== 'field') flame(g, o.x + 7, o.y + o.h - 9, t, 1); },
+  cot: (g, o) => g.drawImage(SPR.cot, o.x - 1, o.y + o.h - 16),
+  pillar: (g, o) => g.drawImage(SPR.pillar, o.x - 1, o.y + o.h - 44),
+  brazier: (g, o, t) => { g.drawImage(SPR.brazier, o.x - 1, o.y + o.h - 14); flame(g, o.x + 4, o.y + o.h - 13, t, o.x); flame(g, o.x + 2, o.y + o.h - 12, t, o.x + 1); },
+  candle: (g, o, t) => { g.drawImage(SPR.candle, o.x - 1, o.y + o.h - 18); flame(g, o.x + 2, o.y + o.h - 15, t, 2); },
+  lectern: (g, o) => g.drawImage(SPR.lectern, o.x, o.y + o.h - 21),
+  altar: (g, o, t) => { g.drawImage(SPR.altar, o.x - 2, o.y + o.h - 30); flame(g, o.x + 3, o.y + o.h - 30, t, 0); flame(g, o.x + 40, o.y + o.h - 30, t, 1); },
+  case: (g, o) => g.drawImage(caseSprite(o), o.x - 1, o.y + o.h - 36),
+};
+
+// 바닥과 벽에 붙어 있으면서 상태에 따라 달라지는 것들
+function drawDecals(g, room, t) {
+  const tt = Math.floor(t * 2);
+  (room.water || []).forEach(([x, y, w, h], k) => {      // 물비늘
+    for (let i = 0; i < Math.ceil(w / 14); i++) px(g, '#3d6272', x + 2 + Math.floor(hash(i + k * 31, tt) * (w - 6)), y + 3 + Math.floor(hash(i + 7, tt + k) * (h - 5)), 3, 1);
+  });
+  for (const o of room.objs) {
+    if (o.kind === 'hatch') g.drawImage(SPR.hatch[S.flags.hatch ? 1 : 0], o.x, o.y);
+    if (o.kind === 'sconce') flame(g, o.x + 1, o.y + 3, t, 3);
+  }
+  for (const ex of room.exits) if (ex.style === 'gate' && !S.flags[ex.lock]) {                                      // 잠긴 철문의 창살
+    for (let x = ex.at - 11; x < ex.at + 12; x += 4) px(g, PAL.N, x, 6, 2, 26);
+    px(g, PAL.n, ex.at - 12, 12, 24, 2); px(g, PAL.n, ex.at - 12, 24, 24, 2); px(g, PAL.y, ex.at - 2, 17, 4, 5); px(g, PAL.k, ex.at - 1, 19, 2, 2);
+  }
+  if (room.sigil) {
+    const awake = !S.flags.dead_thing, turn = awake && !reduced ? Math.floor(t * 4) / 4 * 0.35 : 0;                 // 그것이 살아 있는 동안은 기호가 뚝뚝 끊기며 돈다
+    g.fillStyle = awake ? PAL.P : '#c3cbc4';
+    MARKS.forEach((m, i) => {
+      const a = i / MARKS.length * Math.PI * 2 - Math.PI / 2 + turn;
+      const mx = Math.round(SIGIL.x + Math.cos(a) * (SIGIL.r - 3)) - 1, my = Math.round(SIGIL.y + Math.sin(a) * (SIGIL.r - 3)) - 1;
+      for (let k = 0; k < 9; k++) if (m[k] === '1') g.fillRect(mx + k % 3, my + (k / 3 | 0), 1, 1);
+    });
+  }
+}
+
+function drawHero(g, t) {
+  const x = Math.round(S.x), y = Math.round(S.y), d = S.dir, set = SPR.hero[S.cls || R.preview];
+  const walking = R.moving && S.scene === 'field' && !talking() && !M.open;
+  const f = walking ? Math.floor(t * 8) % 4 : 0;
+  const img = d === 'left' || d === 'right' ? set[d][walking ? f % 2 : 0] : set[d][[0, 1, 0, 2][f]];
+  for (let i = 0; i < 3; i++) px(g, 'rgba(0,0,0,.3)', x - 5 + (i !== 1), y - 2 + i, 10 - (i !== 1) * 2, 1);     // 발밑 그림자
+  const lx = d === 'left' ? x - 8 : d === 'up' ? x - 9 : d === 'right' ? x + 3 : x + 4, lamp = S.lamp ? SPR.lantern : SPR.lanternOff;
+  if (d === 'up') g.drawImage(lamp, lx, y - 13);
+  g.drawImage(img, x - 6, y - 20);
+  if (d !== 'up') g.drawImage(lamp, lx, y - 13);
+}
+
+// 형체 없는 덩어리: 공 여러 개를 뭉쳐서 픽셀 단위로 채운다. 초당 10번만 모양을 바꿔서 뚝뚝 끊기게 꿈틀거린다.
+function drawBlob(g, cx, cy, k, t) {
+  const tt = reduced ? 0 : Math.floor(t * 10) / 10, n = k > 2 ? 9 : 5, balls = [];
+  for (let i = 0; i < n; i++) balls.push([Math.cos(tt * 1.3 + i * 1.9) * 5 * k * (1 + (i % 3) * 0.3), Math.sin(tt * 1.7 + i * 2.3) * 3 * k, (3.4 + Math.sin(tt * 2.1 + i) * 1.1) * k]);
+  const rx = Math.ceil(17 * k), up = Math.ceil(12 * k), down = Math.ceil(8 * k);
+  for (let py = -up; py <= down; py++) for (let qx = -rx; qx <= rx; qx++) {
+    let f = 0;
+    for (const [bx, by, r] of balls) f += r * r / ((qx - bx) * (qx - bx) + (py - by) * (py - by) + 0.01);
+    if (f > 1.15) px(g, f > 2.6 ? '#05060a' : '#10141b', cx + qx, cy + py, 1, 1);
+    else if (f > 0.85 && ((qx + py) & 1)) px(g, '#05060a', cx + qx, cy + py, 1, 1);                               // 가장자리는 체크무늬로 흩어진다
+  }
+}
+function blobEyes(g, cx, cy, k, t, n) {                  // 눈은 조명과 상관없이 보인다
+  const tt = reduced ? 0 : Math.floor(t * 10) / 10;
+  for (let i = 0; i < n; i++) {
+    if (!reduced && hash(Math.floor(t * 3) + i * 7, i) < 0.22) continue;                                          // 깜빡임
+    const a = tt * 0.6 + i * (6.283 / n) * 1.7, ex = Math.round(cx + Math.cos(a) * 6 * k * (0.5 + (i % 3) * 0.35)), ey = Math.round(cy + Math.sin(a * 1.4) * 4 * k * 0.8);
+    px(g, '#e9e2a0', ex, ey, k > 2 ? 3 : 2, k > 2 ? 2 : 1); if (k > 2) px(g, PAL.k, ex + 1, ey, 1, 2);
+  }
+}
+function drawFoe(g, e, t) {
+  const type = e.def.party[0], x = Math.round(e.x), y = Math.round(e.y), bob = reduced || e.mode === 'still' ? 0 : Math.floor(t * 4 + e.def.x) % 2;
+  if (type === 'thing') return drawBlob(g, x, y - 8, 1.7, t);
+  if (type === 'rats') {
+    const img = e.face < 0 ? SPR.rat : SPR.ratL;         // 쥐 그림은 왼쪽을 보고 있다
+    px(g, 'rgba(0,0,0,.3)', x - 8, y - 1, 16, 2);
+    g.drawImage(img, x - 10, y - 7 - bob); g.drawImage(img, x - 1, y - 11 - (1 - bob));
+    return;
+  }
+  const img = SPR[type + (e.face < 0 ? 'L' : '')];
+  for (let i = 0; i < 3; i++) px(g, 'rgba(0,0,0,.3)', x - 5 + (i !== 1), y - 2 + i, 10 - (i !== 1) * 2, 1);
+  g.drawImage(img, x - 6, y - img.height - bob);
+}
+
+function lights(t) {
+  const room = ROOMS[S.room], tt = reduced ? 0 : Math.floor(t * 12);
+  const fl = reduced ? 0 : (hash(tt, 3) - 0.5) * 0.07;   // 초당 12번 흔들리는 불꽃
+  const L = [{ x: Math.round(S.x), y: Math.round(S.y) - 10, r: (S.lamp ? 62 : 20) * (1 + fl) }];                // 손 등불. 가리면 발밑만 보인다
+  for (const o of room.objs) {
+    if (!o.glow || (o.kind === 'stove' && S.scene === 'field' && S.rest[o.on === 'hallStove' ? 'hall' : 'camp'] <= 0)) continue;
+    L.push({ x: o.x + o.glow[0], y: o.y + o.glow[1], r: o.glow[2] * (1 + fl * (o.glow[3] ? 3 : 1.4)), cold: !!o.glow[3] });
+  }
+  for (const l of L) { l.r2 = l.r * l.r; l.ir = 1 / l.r; }
+  return L;
+}
+
+// 조명: 픽셀마다 가장 가까운 불빛까지의 거리로 밝기를 5단계로 나누고, 단계 사이는 4×4 디더 무늬로 섞는다.
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
+const WARM = [[0.12, 0.14, 0.2], [0.27, 0.29, 0.36], [0.5, 0.5, 0.54], [0.77, 0.75, 0.71], [1.04, 1, 0.9]];
+const COLD = [[0.12, 0.14, 0.2], [0.2, 0.33, 0.32], [0.38, 0.6, 0.54], [0.56, 0.86, 0.76], [0.76, 1.06, 0.95]];
+function lightPass(L, t, m, amb = 0, sx0 = 0) {
+  const src = sctx.getImageData(0, 0, W, H).data, dst = lit.data;
+  const wob = !reduced && m > 0.01, n = L.length, k = m * 0.75;
+  for (let y = 0, di = 0; y < H; y++) {
+    const off = sx0 + (wob ? Math.round(Math.sin(y * 0.09 + t * 2.4) * m * 2.2) : 0), by = (y & 3) << 2;         // 이성이 낮으면 화면이 일렁인다
+    for (let x = 0; x < W; x++, di += 4) {
+      let best = amb, cold = false;
+      for (let i = 0; i < n; i++) {
+        const l = L[i], dx = x - l.x, dy = y - l.y, d2 = dx * dx + dy * dy;
+        if (d2 < l.r2) { const f = 1 - Math.sqrt(d2) * l.ir; if (f > best) { best = f; cold = !!l.cold; } }
+      }
+      let lv = (best * 4.4 + BAYER[by | (x & 3)]) | 0;
+      if (lv > 4) lv = 4;
+      const sh = (cold ? COLD : WARM)[lv];
+      const sx = x + off < 0 ? 0 : x + off >= W ? W - 1 : x + off, si = (y * W + sx) << 2;
+      let r = src[si], g = src[si + 1], b = src[si + 2];
+      if (k > 0.01) { const lum = (r * 3 + g * 6 + b) / 10; r += (lum * 0.85 - r) * k; g += (lum * 1.05 - g) * k; b += (lum - b) * k; }   // 색이 빠지고 녹색 기가 돈다
+      dst[di] = r * sh[0]; dst[di + 1] = g * sh[1]; dst[di + 2] = b * sh[2]; dst[di + 3] = 255;
+    }
+  }
+  view.putImageData(lit, 0, 0);
+}
+// 이성이 30% 아래로 떨어질수록 화면이 흐트러진다.
+const dread = () => { const p = S.p, v = B && B.view ? B.view.san : p ? p.san : 1e3; return p ? clamp(1 - v / (p.sanMax * 0.45), 0, 1) : 0; };
+
+// 조명을 받지 않고 항상 보이는 것들
+const GLYPH = { '0': '111101101101111', '1': '010110010010111', '2': '111001111100111', '3': '111001111001111', '4': '101101111001001', '5': '111100111001111', '6': '111100111101111',
+  '7': '111001001001001', '8': '111101111101111', '9': '111101111001111', '-': '000000111000000', '+': '000010111010000', '!': '010010010000010' };
+function tinyText(g, text, x, y, color, size = 1) {       // size 2는 전투 화면의 피해 숫자처럼 크게 보여야 할 때
+  for (const pass of [[1, 1, PAL.k], [0, 0, color]]) [...text].forEach((ch, i) => {
+    const bits = GLYPH[ch]; g.fillStyle = pass[2];
+    for (let k = 0; k < 15; k++) if (bits[k] === '1') g.fillRect(x + (i * 4 + k % 3 + pass[0]) * size, y + ((k / 3 | 0) + pass[1]) * size, size, size);
+  });
+}
+const EYES = { cultist: [5, -2, 1], ghoul: [3, -3, 2], fishman: [4, -3, 2], harper: [4, -2, 2] };   // 눈이 있는 줄과 좌우 위치
+const DITHER = [0.25, 0.5, 0.75].map(th => {             // 화면을 가릴 때 쓰는 체크무늬 세 단계
+  const c = canvas(W, H), g = c.getContext('2d');
+  g.fillStyle = PAL.k;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (BAYER[((y & 3) << 2) | (x & 3)] < th) g.fillRect(x, y, 1, 1);
+  return c;
+});
+function drawPops(g, t) {
+  R.pops = R.pops.filter(p => t - p.t0 < 0.9);
+  for (const p of R.pops) tinyText(g, p.text, Math.round(p.x), Math.round(p.y - (t - p.t0) * 14), p.color, p.big ? 2 : 1);
+}
+function drawFade(g) {                                   // 방을 옮기거나 전투가 시작될 때 체크무늬로 가렸다가 걷는다
+  if (R.fade <= 0) return;
+  if (R.fade > 0.75) px(g, PAL.k, 0, 0, W, H); else g.drawImage(DITHER[R.fade > 0.5 ? 2 : R.fade > 0.25 ? 1 : 0], 0, 0);
+}
+
+function drawField(t) {
+  const room = ROOMS[S.room];
+  sctx.drawImage(bg, 0, 0);
+  drawDecals(sctx, room, t);
+  const items = [[S.y, () => drawHero(sctx, t)]];        // 아래쪽에 있는 것을 나중에 그린다
+  for (const o of room.objs) if (DRAWOBJ[o.kind]) items.push([o.y + o.h, () => DRAWOBJ[o.kind](sctx, o, t)]);
+  for (const e of R.foes) items.push([e.y + 0.5, () => drawFoe(sctx, e, t)]);
+  items.sort((a, b) => a[0] - b[0]).forEach(it => it[1]());
+  lightPass(lights(t), t, dread());
+  const g = view;
+  for (const e of R.foes) {                              // 어둠 속에서도 적의 눈은 보인다
+    const type = e.def.party[0], x = Math.round(e.x), y = Math.round(e.y);
+    if (type === 'thing') blobEyes(g, x, y - 9, 1.7, t, 6);
+    else if (type === 'rats') { px(g, '#d0553a', x + (e.face < 0 ? -7 : -2), y - 4, 1, 1); px(g, '#d0553a', x + (e.face < 0 ? 2 : 7), y - 8, 1, 1); }
+    else { const [row, a, b] = EYES[type], c = type === 'cultist' || type === 'harper' ? '#e9e2a0' : '#d0553a', top = y - SPR[type].height + row; px(g, c, x + a, top, 1, 1); px(g, c, x + b, top, 1, 1); }
+    if (e.alert > 0) tinyText(g, '!', x - 1, y - SPR.hero.scholar.down[0].height - 8, PAL.Y);
+  }
+  drawPops(g, t);
+  if (S.scene === 'title') { g.drawImage(DITHER[2], 0, 66, W, 122, 0, 66, W, 122); g.drawImage(DITHER[0], 0, 60, W, 6, 0, 60, W, 6); }   // 타이틀 글자 뒤의 어둠
+  if (S.scene === 'pick') { g.drawImage(DITHER[2], 0, 0); g.drawImage(SPR.hero[R.preview].down[0], 52, 88); g.drawImage(SPR.lantern, 62, 95); }
+  drawFade(g);
+}
+
+const BBG = {};                                          // 전투 배경은 방마다 한 번만 그려 둔다
+function battleBg() {
+  if (BBG[S.room]) return BBG[S.room];
+  const room = ROOMS[S.room], c = canvas(W, H), g = c.getContext('2d'), rough = room.wall === 'rough';
+  px(g, PAL.M, 0, 0, W, 96);
+  for (let r = 0; r < 12; r++) for (let k = -1; k < 21; k++) {
+    const x = k * 16 + (r % 2) * 8, y = r * 8, v = hash(k, r + (rough ? 70 : 40));
+    px(g, rough ? (v > 0.7 ? '#36414b' : v > 0.3 ? '#414e59' : '#3a4650') : (v > 0.85 ? PAL.n : v > 0.4 ? PAL.N : '#4c5a66'), x, y, 15, 7);
+    px(g, rough ? PAL.N : PAL.g, x, y, 15, 1); px(g, rough ? PAL.M : PAL.n, x, y + 6, 15, 1);
+    if (rough && v > 0.82) { px(g, PAL.T, x + 3, y + 5, 5, 1); px(g, PAL.t, x + 4, y + 6, 6, 1); }
+  }
+  if (rough) px(g, PAL.n, 0, 93, W, 3); else { px(g, PAL.D, 0, 92, W, 4); px(g, PAL.w, 0, 92, W, 1); for (const x of [14, 210]) paintShelf(g, { x, y: 78, w: 96, h: 16 }, 6); }
+  paintFloor(g, room.floor, 96, 192, 0, W);
+  for (let i = 0; i < 6; i++) px(g, `rgba(0,0,0,${0.4 - i * 0.06})`, 0, 96 + i, W, 1);
+  return (BBG[S.room] = c);
+}
+function drawBattle(t) {
+  const g = sctx, n = B.foes.length, view0 = B.view || { f: B.foes.map(f => f.hp), hp: S.p.hp, san: S.p.san };
+  g.drawImage(battleBg(), 0, 0);
+  const boss = B.foes[0].type === 'thing';
+  B.foes.forEach((f, i) => {
+    if (f.gone >= 1 || (f.gone > 0 && Math.floor(t * 16) % 2)) return;                                            // 쓰러지면 깜빡이다 사라진다
+    const x = SLOTS[n][i] + (f.flash > 0 && !reduced ? (Math.floor(t * 40) % 2 ? 2 : -2) : 0), base = BASE;
+    if (f.type === 'thing') return drawBlob(g, x, base - 30, 3.2, t);
+    px(g, 'rgba(0,0,0,.35)', x - 14, base - 1, 28, 3);
+    if (f.type === 'rats') { const img = f.flash > 0 ? FLASH.rats : BIG.rats, hop = reduced ? 0 : Math.floor(t * 5 + i) % 2; g.drawImage(img, x - 17, base - img.height - hop); return; }
+    const img = f.flash > 0 ? FLASH[f.type] : BIG[f.type], bob = reduced ? 0 : Math.floor(t * 2.5 + i) % 2;
+    g.drawImage(img, x - (img.width >> 1), base - img.height - bob);
+    if (f.type === 'harper') for (let k = 0; k < 3; k++) for (let s = 0; s < 16 + k * 3; s++) {                   // 교수의 오른팔 자리에서 늘어진 촉수
+      const tx = x + 7 + k * 2 + Math.round(Math.sin(s * 0.35 + (reduced ? 0 : Math.floor(t * 8) / 8 * 3) + k * 2) * (1 + s * 0.14)), ty = base - img.height - bob + 16 + s;
+      px(g, f.flash > 0 ? PAL.P : s % 5 === 0 ? '#2a323b' : '#10141b', tx, ty, s < 8 ? 3 : 2, 1);
+    }
+  });
+  const shake = R.shake > 0 && !reduced ? (Math.floor(t * 40) % 2 ? 2 : -2) : 0;
+  lightPass([{ x: 160, y: 86, r: 190, r2: 190 * 190, ir: 1 / 190 }].concat(boss ? [{ x: 160, y: 92, r: 80, r2: 6400, ir: 1 / 80, cold: true }] : []), t, dread(), 0, shake);
+  const v = view;
+  B.foes.forEach((f, i) => {
+    if (f.gone > 0) return;
+    const x = SLOTS[n][i];
+    if (f.type === 'thing') blobEyes(v, x, BASE - 30, 3.2, t, 14);
+    px(v, PAL.k, x - 17, BASE + 4, 34, 5); px(v, PAL.n, x - 16, BASE + 5, 32, 3); px(v, f.mark > 0 ? PAL.Y : '#d0553a', x - 16, BASE + 5, Math.ceil(32 * Math.max(0, view0.f[i]) / f.hpMax), 3);   // 체력 막대. 약점을 읽힌 적은 노랗게
+    if (M.open && M.title === '누구를?' && M.items[M.sel] && M.items[M.sel].value === i) {                        // 고르고 있는 적 위의 화살표
+      const ay = BASE - (f.type === 'thing' ? 74 : BIG[f.type].height) - 8 + (reduced ? 0 : Math.floor(t * 4) % 2);
+      px(v, PAL.Y, x - 2, ay, 5, 1); px(v, PAL.Y, x - 1, ay + 1, 3, 1); px(v, PAL.Y, x, ay + 2, 1, 1);
+    }
+  });
+  drawPops(v, t);
+  drawFade(v);
+}
+
+function draw(t) {
+  if (S.scene === 'end' || S.scene === 'over') return px(view, '#000', 0, 0, W, H);
+  if (S.scene === 'battle' && B) return drawBattle(t);
+  drawField(t);
+}
+
+/* ═══════════ UI ═══════════ */
+function renderHud() {
+  const p = S.p, on = !!p && (S.scene === 'field' || S.scene === 'battle') && !(M.open && (M.kind === 'bag'));
+  el.hud.hidden = !on;
+  if (!p) return;
+  const v = B && B.view ? B.view : p;
+  el.hpNum.textContent = `${v.hp}/${p.hpMax}`; el.sanNum.textContent = `${v.san}/${p.sanMax}`; el.hudLv.textContent = `Lv ${p.lv}`;
+  el.hpFill.style.width = `calc(var(--px) * ${Math.ceil(20 * v.hp / p.hpMax) * 2})`;
+  el.sanFill.style.width = `calc(var(--px) * ${Math.ceil(20 * v.san / p.sanMax) * 2})`;
+  el.hud.classList.toggle('mad', v.san <= p.sanMax * 0.3); el.hud.classList.toggle('low', v.hp <= p.hpMax * 0.3);
+}
+function showScene() {
+  el.title.hidden = S.scene !== 'title';
+  const over = S.scene === 'over', done = S.scene === 'end' && S.ending;
+  el.title.classList.remove('asking');
+  el.endcard.hidden = !(over || done);
+  if (over) {
+    el.endcard.className = 'endcard over'; el.endTitle.textContent = OVER[S.over].title; el.endSub.hidden = true; el.endText.textContent = OVER[S.over].text; el.endStat.textContent = '';
+  } else if (done) {
+    const p = S.p, mm = Math.floor(S.t / 60), ss = Math.floor(S.t % 60);
+    el.endcard.className = 'endcard'; el.endTitle.textContent = '끝'; el.endSub.hidden = false;
+    el.endSub.textContent = `결말 ${Object.keys(ENDINGS).indexOf(S.ending) + 1}: ${ENDINGS[S.ending].title}`;
+    el.endText.textContent = `${CLASSES[S.cls].name}, 레벨 ${p.lv}. 쓰러뜨린 적 ${S.kills}. 걸린 시간 ${mm}분 ${ss}초.`;
+    el.endStat.textContent = `남은 체력 ${p.hp}, 남은 이성 ${p.san}. 본 결말 ${seenEndings().length}/${Object.keys(ENDINGS).length}.`;
+  }
+  if (S.scene === 'title') { const n = seenEndings().length; el.seenLine.hidden = !n; el.seenLine.textContent = `지금까지 본 결말 ${n} / ${Object.keys(ENDINGS).length}`; }
+  el.sheet.hidden = S.scene !== 'pick';
+  el.banner.hidden = S.scene !== 'field'; el.tip.hidden = true;
+  renderHud(); padLabel(); centerLines();
+}
+function padLabel() {
+  el.padA.textContent = S.scene === 'title' && !M.open ? '시작' : talking() || (S.scene === 'battle' && !M.open) ? '다음' : M.open ? '결정' : R.near ? R.near.act : '결정';
+  el.padB.textContent = M.open ? '뒤로' : '메뉴';
+  el.padLamp.hidden = S.scene !== 'field';
+}
+
+function paintText(text, shown) { el.talkShown.textContent = text.slice(0, shown); el.talkRest.textContent = text.slice(shown); }
+function renderTalk() {
+  const on = talking();
+  if (S.scene !== 'battle') el.talk.hidden = !on;
+  padLabel();
+  if (!on) return updateTip(true);
+  const pg = cur(), r = D.roll, ready = !D.typing && (!r || r.state === 'done');
+  el.tip.hidden = true;
+  el.talk.classList.toggle('top', S.scene === 'field' && S.y > 128);     // 주인공이 아래쪽에 있으면 대화창을 위로 올린다
+  el.talkName.hidden = !pg.name; el.talkName.textContent = pg.name;
+  if (el.talkSr.dataset.page !== D.i + pg.text) { el.talkSr.dataset.page = D.i + pg.text; el.talkSr.textContent = pg.text; }
+  paintText(pg.text, D.shown);
+  el.roll.hidden = !r || r.state === 'wait';
+  if (r && r.state !== 'wait') {
+    const done = r.state === 'done';
+    el.rollLabel.textContent = `${r.label} 판정`;
+    el.rollNum.textContent = pad2(done ? r.res.roll : Dice.d(100));
+    el.rollVs.textContent = `/ ${r.res.target}`;
+    el.rollOut.textContent = done ? (r.res.ok ? '성공' : '실패') + (r.res.loss ? `, 이성 -${r.res.loss}` : '') : '';
+    if (done) { el.roll.dataset.ok = r.res.ok ? '1' : '0'; el.talkSr.textContent = `${pg.text} ${r.label} 판정 ${r.res.roll}, ${el.rollOut.textContent}`; } else delete el.roll.dataset.ok;
+  }
+  el.opts.hidden = !(ready && pg.choices);
+  el.opt.forEach((b, i) => { const c = pg.choices && pg.choices[i]; b.hidden = !c; if (c) { b.textContent = c; b.classList.toggle('sel', i === D.sel); } });
+  el.more.hidden = !ready || !!pg.choices;
+}
+
+// 조작 안내는 주인공 머리 위를 따라다닌다.
+function updateTip(force) {
+  const o = S.scene === 'field' && !talking() && !M.open ? R.near : null, key = o ? o.id : '';
+  if (force || key !== R.tipKey) {
+    R.tipKey = key; el.tip.hidden = !o;
+    if (o) { el.tipText.textContent = o.act; R.tipW = Math.ceil(el.tip.offsetWidth / R.scale); R.tipH = Math.ceil(el.tip.offsetHeight / R.scale); }
+    R.tipX = -1; padLabel();
+  }
+  if (S.scene === 'field') el.banner.hidden = R.t > R.bannerUntil || talking() || M.open;
+  if (!o) return;
+  const x = clamp(Math.round(S.x - R.tipW / 2), 3, W - R.tipW - 3);
+  let y = Math.round(S.y) - 25 - R.tipH;
+  if ((o.y + o.h / 2 < S.y - 3 || y < 38) && Math.round(S.y) + 5 + R.tipH <= H - 3) y = Math.round(S.y) + 5;   // 물건이 위쪽에 있으면 가리지 않게 발밑에 띄운다
+  if (x !== R.tipX || y !== R.tipY) { R.tipX = x; R.tipY = y; el.tip.style.left = `calc(var(--px) * ${x})`; el.tip.style.top = `calc(var(--px) * ${y})`; }
+}
+
+// 능력치 창. preview를 주면 그 직업의 시작 능력치를 보여 준다.
+function renderSheet(preview) {
+  const cls = preview || S.cls, p = preview ? newPlayer(preview) : S.p, w = GEAR[p.weapon];
+  const rows = [
+    [`${CLASSES[cls].name}  레벨 ${p.lv}`, '', 'tag'],
+    preview ? null : ['경험치', EXP_AT[p.lv] !== undefined ? `${p.exp}/${EXP_AT[p.lv]}` : '최고 레벨'],
+    [`체력 ${p.hp}/${p.hpMax}`, `이성 ${p.san}/${p.sanMax}`],
+    [`근력 ${p.str}  민첩 ${p.dex}  지능 ${p.int}`],
+    ['무기', `${w.name} ${w.dmg}`],
+    w.gun || p.ammo ? ['탄약', `${p.ammo}발`] : null,
+    preview ? null : [`방어 ${armorDef(p)}`, p.armor ? GEAR[p.armor].name : '방어구 없음'], preview ? null : ['장신구', p.charm ? GEAR[p.charm].name : '없음'],
+    ['기술: ' + p.skills.map(id => SKILLS[id].name).join(', ')],
+  ];
+  el.sheet.textContent = ''; el.sheet.className = 'sheet box' + (preview ? ' pick' : '');
+  for (const r of rows) {
+    if (!r) continue;
+    const n = document.createElement('p');
+    if (r.length === 1) { n.className = 'wide'; n.textContent = r[0]; }
+    else { const a = document.createElement('span'), b = document.createElement('i'); a.textContent = r[0]; b.textContent = r[1]; if (r[2]) a.className = r[2]; n.append(a, b); }
+    el.sheet.appendChild(n);
+  }
+}
+// 소지품 메뉴. 왼쪽에 능력치, 오른쪽에 물건 목록.
+function openBag(sel = 0) {
+  const p = S.p, items = [];
+  for (const id of Object.keys(ITEMS)) {
+    if (!p.items[id]) continue;
+    const it = ITEMS[id], full = (it.hp && p.hp >= p.hpMax) || (it.san && p.san >= p.sanMax);
+    items.push({ label: it.name, right: `${p.items[id]}개`, value: id, off: it.key || it.battle || full, hint: it.text + (it.battle ? ' 전투 중에만 쓸 수 있다.' : full ? ' 지금은 쓸 필요가 없다.' : '') });
+  }
+  for (const id of p.gear) { const g = GEAR[id]; items.push({ label: g.name, right: p[g.slot] === id ? '착용' : '', value: id, hint: g.text + (g.dmg ? ` 피해 ${g.dmg}.` : '') }); }
+  items.push({ label: '닫기', value: null, hint: '탐험으로 돌아간다.' });
+  el.tip.hidden = true; el.banner.hidden = true;
+  openMenu({ kind: 'bag', title: '소지품', items, sel, onBack: closeBag, onPick: (it, i) => {
+    if (!it.value) return closeBag();
+    if (GEAR[it.value]) { const g = GEAR[it.value]; p[g.slot] = p[g.slot] === it.value && g.slot !== 'weapon' ? null : it.value; }
+    else { const u = ITEMS[it.value]; p.items[it.value]--; if (u.hp) p.hp = Math.min(p.hpMax, p.hp + u.hp); if (u.san) p.san = Math.min(p.sanMax, p.san + u.san); }
+    openBag(i);
+  } });
+  renderSheet(); el.sheet.hidden = false; renderHud();
+}
+function closeBag() { closeMenu(); el.sheet.hidden = true; R.tipKey = null; renderHud(); }
+
+// 게임 화면을 창에 들어가는 가장 큰 정수배(기기 픽셀 기준)로 키우고, 픽셀이 어긋나지 않는 자리에 놓는다.
+function centerLines() { for (const n of el.frame.querySelectorAll('.cx')) if (n.offsetWidth) n.style.left = `calc(var(--px) * ${Math.round((W - n.offsetWidth / R.scale) / 2)})`; }
+function fit() {
+  const vw = el.app.clientWidth, vh = el.app.clientHeight, dpr = window.devicePixelRatio || 1;
+  const touch = document.body.classList.contains('touch'), tall = vh > vw * 1.15, padH = touch && tall ? 160 : 0;
+  let s = Math.max(0.5, Math.min((vw - 8) / W, (vh - 8 - padH) / H));
+  const snapped = Math.floor(s * dpr) / dpr;
+  if (snapped >= 1) s = snapped;
+  const snap = v => Math.round(v * dpr) / dpr;
+  el.frame.style.setProperty('--px', s + 'px');
+  el.frame.style.left = snap((vw - W * s) / 2) + 'px';
+  el.frame.style.top = snap(touch && tall ? Math.max(4, (vh - padH - H * s) * 0.35) : (vh - H * s) / 2) + 'px';
+  el.pad.classList.toggle('over', touch && !tall);
+  R.scale = s; R.tipKey = null;
+  centerLines();
+}
+addEventListener('resize', fit);
+if (document.fonts) {                                    // 글꼴이 늦게 도착하면 글자 폭이 달라지므로 다시 맞춘다
+  document.fonts.addEventListener('loadingdone', fit);
+  Promise.all([document.fonts.load('12px Galmuri11'), document.fonts.load('700 12px Galmuri11')]).then(fit, () => {});
+}
+
+/* ═══════════ 시작 ═══════════ */
+let lastT = performance.now();
+function frame(now) {
+  R.dt = Math.min(0.05, Math.max(0, (now - lastT) / 1000)); lastT = now; R.t += R.dt;
+  if (R.fade > 0) R.fade -= R.dt * 3.5;
+  if (talking()) tickTalk(R.dt);
+  else if (S.scene === 'battle' && B) tickBattle(R.dt);
+  else if (S.scene === 'field' && !M.open) update(R.dt);
+  draw(R.t);
+  requestAnimationFrame(frame);
+}
+function start(data) {
+  fit();
+  if (data && data.S && data.S.v === 3 && data.S.p) {    // 새 버전이 게시돼도 하던 판을 이어 간다. 전투 중이었다면 직전 저장 지점으로 돌아간다
+    S = data.S.scene === 'field' ? data.S : JSON.parse(data.ckpt || 'null') || fresh();
+    if (S.p) { S.scene = 'field'; showScene(); enterRoom(); requestAnimationFrame(frame); return; }
+  }
+  toTitle();
+  requestAnimationFrame(frame);
+}
+
+window.game = {
+  get state() { return S; }, get battle() { return B; }, get foes() { return R.foes; }, get runtime() { return R; },
+  get menu() { return M.open ? { kind: M.kind, title: M.title, sel: M.sel, items: M.items.map(i => ({ label: i.label, off: !!i.off, value: i.value })) } : null; },
+  get dialog() { return talking() ? { name: cur().name, text: cur().text, choices: cur().choices || null, typing: D.typing, roll: D.roll ? D.roll.state : null } : null; },
+  dev: { newGame, goRoom, give, gainExp: n => gainExp(n, () => {}), simFight, refresh: renderHud, newPlayer, FOES, ROOMS, CLASSES, big: BIG, spr: SPR },
+};
+window.claude?.hot?.snapshot(() => ({ S, ckpt: R.ckpt }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+})();
+</script>
+</body>
+</html>

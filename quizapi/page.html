@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>퀴즈랩 · 시험 대비 퀴즈</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>">
+<style>
+:root {
+  --bg: #f5f6fb; --card: #fff; --text: #1b1e2b; --sub: #666c82; --line: #e4e6f0;
+  --brand: #5b5bd6; --brand2: #8b5cf6; --soft: #eeeefc;
+  --good: #16804a; --good-bg: #e6f6ec; --bad: #c4362f; --bad-bg: #fdecea; --code: #f1f2f8;
+  --shadow: 0 6px 24px rgba(30, 32, 80, .08);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11121a; --card: #1a1c27; --text: #eceef7; --sub: #9aa0b8; --line: #2c2f40;
+    --brand: #8a8af0; --brand2: #a78bfa; --soft: #26274a;
+    --good: #5fd394; --good-bg: #15301f; --bad: #ff8b83; --bad-bg: #3a1c1b; --code: #11121a;
+    --shadow: 0 6px 24px rgba(0, 0, 0, .35);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6;
+  font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+header { background: linear-gradient(120deg, #4f46e5, #7c3aed 60%, #c026d3); color: #fff; padding: 36px 20px 72px; }
+.wrap { max-width: 760px; margin: 0 auto; }
+.logo { background: none; border: 0; color: inherit; padding: 0; font-weight: 800; font-size: 1.05rem; }
+header h1 { margin: 18px 0 6px; font-size: clamp(1.6rem, 5vw, 2.3rem); line-height: 1.3; }
+header p { margin: 0; opacity: .88; }
+body.compact header { padding: 18px 20px 60px; }
+body.compact header h1, body.compact header p { display: none; }
+main { max-width: 760px; margin: -44px auto 40px; padding: 0 16px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; box-shadow: var(--shadow); margin-bottom: 18px; }
+h2 { font-size: 1.1rem; margin: 0 0 14px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; gap: 8px; }
+.stats b { display: block; font-size: 1.6rem; color: var(--brand); }
+.stats span { color: var(--sub); font-size: .85rem; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.seg button { border: 1px solid var(--line); background: var(--card); padding: 5px 14px; }
+.seg button:first-child { border-radius: 10px 0 0 10px; }
+.seg button:last-child { border-radius: 0 10px 10px 0; }
+.seg button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin-top: 14px; }
+.topic { text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; transition: transform .15s, border-color .15s; }
+.topic:hover { transform: translateY(-3px); border-color: var(--brand); }
+.topic .icon { font-size: 2rem; display: block; }
+.topic strong { display: block; margin: 8px 0 4px; }
+.topic small { color: var(--sub); display: block; }
+.bar { height: 8px; background: var(--soft); border-radius: 99px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--brand), var(--brand2)); transition: width .3s; }
+.meta { display: flex; justify-content: space-between; color: var(--sub); font-size: .9rem; margin-bottom: 8px; }
+.q { font-size: 1.18rem; font-weight: 700; margin: 20px 0 12px; white-space: pre-wrap; }
+pre { background: var(--code); border: 1px solid var(--line); border-radius: 12px; padding: 14px; overflow-x: auto; white-space: pre-wrap; margin: 0 0 14px; font-size: .95rem; }
+.choice { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 13px 15px; margin-bottom: 10px; white-space: pre-wrap; }
+.choice:not(:disabled):hover { border-color: var(--brand); background: var(--soft); }
+.choice .num { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--soft); display: grid; place-items: center; font-weight: 700; font-size: .85rem; }
+.choice.right { border-color: var(--good); background: var(--good-bg); }
+.choice.wrong { border-color: var(--bad); background: var(--bad-bg); }
+.choice.right .num { background: var(--good); color: var(--card); }
+.choice.wrong .num { background: var(--bad); color: var(--card); }
+.explain { border-radius: 14px; padding: 14px 16px; margin: 6px 0 14px; background: var(--good-bg); }
+.explain.no { background: var(--bad-bg); }
+.btn { border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 11px 18px; font-weight: 600; }
+.btn.primary { background: linear-gradient(120deg, var(--brand), var(--brand2)); border: 0; color: #fff; }
+.btn:disabled { opacity: .55; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+.ring { width: 150px; height: 150px; border-radius: 50%; margin: 4px auto 12px; display: grid; place-items: center; background: conic-gradient(var(--brand) calc(var(--p) * 1%), var(--soft) 0); }
+.ring div { width: 118px; height: 118px; border-radius: 50%; background: var(--card); display: grid; place-content: center; text-align: center; }
+.ring b { font-size: 2rem; line-height: 1.1; }
+.center { text-align: center; }
+details.wrongnote { border-top: 1px solid var(--line); padding: 10px 0; }
+details.wrongnote summary { cursor: pointer; font-weight: 600; white-space: pre-wrap; }
+input[type=text], input[type=password], textarea { width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+.toast { position: sticky; bottom: 12px; background: var(--text); color: var(--bg); border-radius: 12px; padding: 12px 16px; text-align: center; z-index: 2; }
+footer { text-align: center; color: var(--sub); font-size: .85rem; padding: 0 16px 32px; }
+footer a { color: inherit; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <button class="logo" id="home-link" type="button">🎯 퀴즈랩</button>
+    <h1>풀 때마다 새로운<br>시험 대비 퀴즈</h1>
+    <p>안 푼 문제부터 골라 내고, 더 필요하면 AI가 새로 만들어 줍니다.</p>
+  </div>
+</header>
+<main>
+  <section id="home">
+    <div class="card stats">
+      <div><b id="st-solved">0</b><span>푼 문제</span></div>
+      <div><b id="st-rate">-</b><span>정답률</span></div>
+      <div><b id="st-streak">0</b><span>최고 연속 정답</span></div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <h2 style="margin:0">주제 고르기</h2>
+        <div class="seg" id="size" role="group" aria-label="문제 수"></div>
+      </div>
+      <div class="topics" id="topics">불러오는 중…</div>
+    </div>
+    <form class="card" id="custom">
+      <h2>✨ 원하는 주제로 AI 출제</h2>
+      <input type="text" id="topic" placeholder="주제 (예: 조선 전기 제도, TCP/IP)" maxlength="200" aria-label="주제">
+      <textarea id="material" rows="4" placeholder="학습 자료를 붙여 넣으면 그 내용에서 출제합니다 (선택)" maxlength="8000" aria-label="학습 자료"></textarea>
+      <input type="password" id="code" placeholder="접속 코드" autocomplete="off" aria-label="접속 코드">
+      <button class="btn primary">AI로 문제 만들기</button>
+    </form>
+  </section>
+
+  <section id="play" class="card" hidden>
+    <div class="meta"><span id="p-topic"></span><span id="p-count"></span></div>
+    <div class="bar"><i id="p-bar"></i></div>
+    <div id="p-body"></div>
+    <div id="p-feedback" aria-live="polite"></div>
+    <div class="row">
+      <button class="btn" id="quit" type="button">그만하기</button>
+      <button class="btn primary" id="next" type="button" hidden></button>
+    </div>
+  </section>
+
+  <section id="result" hidden>
+    <div class="card center">
+      <div class="ring" id="ring"><div><b id="r-score"></b><span id="r-percent"></span></div></div>
+      <h2 id="r-title"></h2>
+      <p id="r-note"></p>
+      <div id="r-code-box" hidden>
+        <input type="password" id="r-code" placeholder="접속 코드 (AI 출제용)" autocomplete="off" aria-label="접속 코드">
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="again" type="button">다른 문제 풀기</button>
+        <button class="btn" id="retry" type="button">틀린 문제 다시</button>
+        <button class="btn" id="ai-more" type="button">✨ AI로 새 문제</button>
+        <button class="btn" id="go-home" type="button">주제 바꾸기</button>
+      </div>
+    </div>
+    <div class="card" id="notes"></div>
+  </section>
+  <div class="toast" id="toast" role="status" hidden></div>
+</main>
+<footer>문제와 해설은 AI가 만들어 틀릴 수 있습니다. 중요한 내용은 교재로 확인하세요. · <a href="docs">API 문서</a></footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+// 저장소를 쓸 수 없는 브라우저에서도 동작하게 감싼다
+const store = {
+  get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} },
+};
+const stats = store.get("quiz.stats", { solved: 0, right: 0, streak: 0, best: 0 });
+const seen = store.get("quiz.seen", {});      // 주제별로 이미 푼 문제 id
+const history = store.get("quiz.history", {}); // 주제별로 최근에 본 문제 문장 (AI 중복 방지)
+const scores = store.get("quiz.scores", {});   // 주제별 최고 점수(%)
+let size = store.get("quiz.size", 5);
+let topics = [], source = null, round = null, busy = false;
+
+function toast(message, ms = 3500) {
+  const box = $("toast");
+  box.textContent = message;
+  box.hidden = false;
+  clearTimeout(toast.timer);
+  if (ms) toast.timer = setTimeout(() => (box.hidden = true), ms);
+}
+function screen(name) {
+  for (const id of ["home", "play", "result"]) $(id).hidden = id !== name;
+  document.body.classList.toggle("compact", name !== "home");
+  window.scrollTo(0, 0);
+}
+async function call(path, body, headers = {}) {
+  const response = await fetch(path, body && {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "요청에 실패했습니다.");
+  return data;
+}
+// 한 번에 하나의 요청만 보낸다
+async function exclusive(work, waiting) {
+  if (busy) return;
+  busy = true;
+  if (waiting) toast(waiting, 0);
+  try { await work(); $("toast").hidden = Boolean(waiting) || $("toast").hidden; }
+  catch (error) { toast(error.message); }
+  finally { busy = false; }
+}
+
+function renderHome() {
+  $("st-solved").textContent = stats.solved;
+  $("st-rate").textContent = stats.solved ? `${Math.round((stats.right / stats.solved) * 100)}%` : "-";
+  $("st-streak").textContent = stats.best;
+  $("size").replaceChildren(...[5, 10].map((n) => {
+    const button = el("button", "", `${n}문제`);
+    button.type = "button";
+    button.setAttribute("aria-pressed", n === size);
+    button.onclick = () => { size = n; store.set("quiz.size", n); renderHome(); };
+    return button;
+  }));
+  if (!topics.length) return;
+  $("topics").replaceChildren(...topics.map((t) => {
+    const card = el("button", "topic");
+    card.type = "button";
+    const done = Math.min((seen[t.topic] || []).length, t.count);
+    const bar = el("div", "bar");
+    const fill = el("i");
+    fill.style.width = `${(done / t.count) * 100}%`;
+    bar.append(fill);
+    const best = scores[t.topic];
+    card.append(el("span", "icon", t.icon), el("strong", "", t.topic),
+      el("small", "", `${done}/${t.count}문제 풀어 봄${best === undefined ? "" : ` · 최고 ${best}점`}`), bar);
+    card.onclick = () => drawFromBank(t);
+    return card;
+  }));
+}
+function goHome() { renderHome(); screen("home"); }
+
+function drawFromBank(t) {
+  exclusive(async () => {
+    const data = await call(`api/quizzes/${t.id}/draw`, { count: size, seen: seen[t.topic] || [] });
+    source = { bank: t, topic: t.topic };
+    if (data.reset) {
+      seen[t.topic] = [];
+      toast("모든 문제를 한 번씩 봤습니다. 처음부터 다시 섞었어요. AI로 새 문제도 만들 수 있습니다.", 6000);
+    }
+    start(data.questions);
+  });
+}
+function generate(request, code) {
+  if (!code) return toast("접속 코드를 입력하세요.");
+  exclusive(async () => {
+    const data = await call("api/quizzes/generate",
+      { ...request, count: size, avoid: (history[request.topic] || []).slice(-30).map((q) => q.slice(0, 300)) },
+      // 헤더에는 ASCII만 넣을 수 있다
+      { "x-access-code": code.replace(/[^\x20-\x7e]/g, "?") });
+    $("toast").hidden = true;
+    $("code").value = $("r-code").value = code;
+    source = { ai: request, topic: request.topic || "학습 자료" };
+    start(data.questions);
+  }, "✨ AI가 문제를 만드는 중입니다. 잠시만 기다려 주세요…");
+}
+
+function shuffle(q) {
+  const order = q.choices.map((text, i) => ({ text, right: i === q.answer_index }));
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return { ...q, choices: order.map((o) => o.text), answer_index: order.findIndex((o) => o.right) };
+}
+function start(questions, review = false) {
+  round = { items: questions.map(shuffle), index: 0, score: 0, wrong: [], review };
+  screen("play");
+  showQuestion();
+}
+// 문제 문장 뒤의 코드나 지문은 따로 상자에 담는다
+function questionNodes(text) {
+  const split = text.indexOf("\n");
+  if (split < 0) return [el("div", "q", text)];
+  return [el("div", "q", text.slice(0, split)), el("pre", "", text.slice(split).replace(/^\n+/, "").replace(/```\w*\n?/g, ""))];
+}
+function showQuestion() {
+  const { items, index } = round;
+  const q = items[index];
+  $("p-topic").textContent = round.review ? `${source.topic} · 오답 다시 풀기` : source.topic;
+  $("p-count").textContent = `${index + 1} / ${items.length} · 맞힘 ${round.score}`;
+  $("p-bar").style.width = `${(index / items.length) * 100}%`;
+  $("p-feedback").replaceChildren();
+  $("next").hidden = true;
+  const buttons = q.choices.map((choice, i) => {
+    const button = el("button", "choice");
+    button.type = "button";
+    button.append(el("span", "num", i + 1), el("span", "", choice));
+    button.onclick = () => answer(i);
+    return button;
+  });
+  $("p-body").replaceChildren(...questionNodes(q.question), ...buttons);
+}
+function answer(picked) {
+  const q = round.items[round.index];
+  const buttons = $("p-body").querySelectorAll(".choice");
+  if (buttons[0].disabled) return;
+  const right = picked === q.answer_index;
+  buttons.forEach((b) => (b.disabled = true));
+  buttons[q.answer_index].classList.add("right");
+  if (!right) buttons[picked].classList.add("wrong");
+  if (right) round.score++; else round.wrong.push({ q, picked });
+
+  if (!round.review) {
+    stats.solved++;
+    stats.right += right;
+    stats.streak = right ? stats.streak + 1 : 0;
+    stats.best = Math.max(stats.best, stats.streak);
+    store.set("quiz.stats", stats);
+    seen[source.topic] = [...new Set([...(seen[source.topic] || []), q.id])];
+    history[source.topic] = [...(history[source.topic] || []), q.question].slice(-30);
+    store.set("quiz.seen", seen);
+    store.set("quiz.history", history);
+  }
+  const box = el("div", right ? "explain" : "explain no");
+  box.append(el("strong", "", right ? "🎉 정답입니다! " : `😅 아쉬워요. 정답은 ${q.answer_index + 1}번. `), el("span", "", q.explanation));
+  $("p-feedback").replaceChildren(box);
+  $("p-bar").style.width = `${((round.index + 1) / round.items.length) * 100}%`;
+  $("p-count").textContent = `${round.index + 1} / ${round.items.length} · 맞힘 ${round.score}`;
+  $("next").textContent = round.index + 1 < round.items.length ? "다음 문제 →" : "결과 보기";
+  $("next").hidden = false;
+  $("next").focus({ preventScroll: true });
+}
+function finish() {
+  const { items, score, wrong, review } = round;
+  const percent = Math.round((score / items.length) * 100);
+  if (!review) {
+    scores[source.topic] = Math.max(scores[source.topic] ?? 0, percent);
+    store.set("quiz.scores", scores);
+  }
+  $("ring").style.setProperty("--p", percent);
+  $("r-score").textContent = `${score}/${items.length}`;
+  $("r-percent").textContent = `${percent}점`;
+  $("r-title").textContent = percent === 100 ? "완벽해요! 🏆" : percent >= 80 ? "아주 좋아요! 👏" : percent >= 50 ? "조금만 더! 💪" : "오답부터 다시 볼까요? 📚";
+  $("r-note").textContent = source.topic;
+  $("retry").hidden = !wrong.length;
+  $("again").hidden = !source.bank && !source.ai;
+  $("r-code-box").hidden = Boolean($("code").value);
+  const notes = wrong.map(({ q, picked }) => {
+    const item = el("details", "wrongnote");
+    item.open = true;
+    const [title, ...rest] = questionNodes(q.question);
+    item.append(el("summary", "", title.textContent), ...rest,
+      el("div", "", `내 답: ${q.choices[picked]}`), el("div", "", `정답: ${q.choices[q.answer_index]}`), el("div", "", q.explanation));
+    return item;
+  });
+  $("notes").hidden = !wrong.length;
+  $("notes").replaceChildren(el("h2", "", "📝 오답 노트"), ...notes);
+  screen("result");
+}
+
+$("next").onclick = () => (++round.index < round.items.length ? showQuestion() : finish());
+$("quit").onclick = $("go-home").onclick = $("home-link").onclick = goHome;
+$("retry").onclick = () => start(round.wrong.map((w) => w.q), true);
+$("again").onclick = () => (source.bank ? drawFromBank(source.bank) : generate(source.ai, $("code").value || $("r-code").value));
+$("ai-more").onclick = () => generate(source.ai || { topic: source.topic, material: "" }, $("code").value || $("r-code").value);
+$("custom").onsubmit = (event) => {
+  event.preventDefault();
+  const request = { topic: $("topic").value.trim(), material: $("material").value.trim() };
+  if (!request.topic && !request.material) return toast("주제나 학습 자료를 입력하세요.");
+  generate(request, $("code").value);
+};
+document.addEventListener("keydown", (event) => {
+  if ($("play").hidden || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (/^[1-4]$/.test(event.key)) answer(Number(event.key) - 1);
+});
+renderHome();
+call("api/quizzes")
+  .then((data) => { topics = data; renderHome(); })
+  .catch(() => { $("topics").textContent = "문제집을 불러오지 못했습니다. 새로고침해 주세요."; });
+</script>
+</body>
+</html>

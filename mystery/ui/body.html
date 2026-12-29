@@ -1,0 +1,56 @@
+<header class="hero" id="hero"><div class="t"><h1>눈 속의 천문대</h1><p>폭설에 갇힌 밤, 관장이 숨졌다. 세 사람을 심문해 범인을 찾아라.</p></div></header>
+
+<main class="wrap">
+<section id="intro" class="brief">
+  <div>
+    <p class="case" id="introCase"></p>
+    <div class="facts"><div><b>23:40</b><span>관측 돔에서 시신 발견</span></div><div><b>22:30</b><span>천문대 정전</span></div><div><b>15번</b><span>물을 수 있는 질문</span></div></div>
+    <form id="gate" class="gate"><!--GATE--><button id="begin" class="btn red">수사 시작</button></form>
+    <p class="note">용의자 세 명과 심판은 각각 AI 에이전트입니다. <!--NOTE--></p>
+  </div>
+  <div class="files" id="files"></div>
+</section>
+
+<section id="game" hidden>
+  <div class="bar">
+    <div class="count"><b id="left"></b><div><span>남은 질문</span><div class="pips" id="pips"></div></div></div>
+    <button id="accuseOpen" class="btn red">범인 지목</button><button id="restart" class="btn ghost">새 게임</button>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="cast" id="people"></div>
+      <div class="stage" id="stage">
+        <div class="pic" id="pic"></div>
+        <div class="info"><h2 id="who2"></h2><p class="role" id="role"></p><p id="bio"></p><div class="tags" id="tags"></div>
+          <div><div class="mood"><span>압박감</span><span id="mood"></span></div><div class="meter"><i id="meter"></i></div></div></div>
+      </div>
+      <div class="room">
+        <div class="log" id="log" aria-live="polite"></div>
+        <div class="show" id="showing" hidden><span id="showName"></span><button type="button" id="unshow" aria-label="증거 내밀기 취소">취소</button></div>
+        <form id="ask" class="ask"><input id="q" maxlength="200" placeholder="질문을 입력하세요" aria-label="질문"><button id="send" class="btn">묻기</button></form>
+        <div class="guide" id="guide">
+          <h3>질문 가이드: 어떻게 물을지 고르면 예시가 나옵니다</h3>
+          <div class="tabs" id="tabs" role="tablist"></div>
+          <p class="tip" id="tip"></p>
+          <div class="eg" id="chips"></div>
+        </div>
+      </div>
+    </div>
+    <aside>
+      <div class="book"><h2>증거 수첩 <span id="count"></span></h2><p>증거를 누르고 질문하면 용의자에게 내밉니다.</p><div id="evidence"></div><p class="rest" id="rest"></p></div>
+      <div class="memo"><h2>심판의 메모</h2><div id="notes"></div></div>
+    </aside>
+  </div>
+  <form id="accuse" class="sheet" hidden>
+    <h2>범인 지목</h2>
+    <h3>누가 범인입니까</h3><div class="pickwho" id="who"></div>
+    <h3>결정적 증거를 최대 3개 고르세요</h3><div class="pickev" id="picks"></div>
+    <h3>동기, 그 시각의 위치, 거짓말을 넣어 설명하세요</h3>
+    <textarea id="reason" maxlength="500" placeholder="왜 그 사람이 범인인지 적으세요" aria-label="추리 설명"></textarea>
+    <button class="btn" id="judge">판결 받기</button>
+  </form>
+  <div id="result" class="sheet" hidden></div>
+</section>
+<div id="msg" class="msg" role="status"></div>
+<footer id="model"></footer>
+</main>

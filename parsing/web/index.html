@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>복숭아꽃 아래의 맹세 질문과 답변</title>
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#181b22;--sub:#646a75;--line:#ddd9ce;--accent:#9b3d52;--same:#e4f1ea}
+@media (prefers-color-scheme:dark){:root{--bg:#101217;--card:#181b22;--ink:#e8e6df;--sub:#9a9fa9;--line:#2d323c;--accent:#f0a0b2;--same:#17302a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 14px 60px}h1{font-size:22px;margin:0}p{margin:4px 0}.sub{color:var(--sub);font-size:13px}
+form{display:flex;gap:8px;margin:16px 0 8px}input,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:10px 14px}
+input{flex:1;min-width:0}button{cursor:pointer;background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:700}button:disabled{opacity:.5;cursor:default}
+.examples button{background:var(--card);color:var(--ink);border-color:var(--line);font-weight:400;font-size:13px;padding:3px 10px;margin:0 6px 6px 0}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;margin-top:12px}h2{font-size:15px;margin:0 0 8px}
+#codeform{margin:0 0 8px}#codeform input{max-width:320px;font-size:13px;padding:6px 12px}
+.answer{background:var(--card);border:2px solid var(--accent);border-radius:10px;padding:12px 14px;margin-bottom:12px;overflow-wrap:anywhere}.answer p{margin:0}.answer small{color:var(--sub);display:block;margin-top:6px}.hit.used header b::after{content:" · 답변 근거"}.hit.used{border-color:var(--accent)}
+.hit{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;overflow-wrap:anywhere;white-space:pre-wrap}
+.hit header{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:12px;color:var(--sub);white-space:normal}.hit header b{color:var(--accent)}
+.meter{height:4px;background:var(--line);border-radius:2px;margin:4px 0 6px}.meter i{display:block;height:100%;background:var(--accent);border-radius:2px}
+.hit.on{outline:2px solid var(--accent)}.shared{background:var(--same);border-radius:999px;padding:0 8px}
+@media (max-width:680px){.cols{gap:6px}.hit{font-size:13px;padding:8px}}
+</style>
+</head>
+<body>
+<main>
+<h1>복숭아꽃 아래의 맹세 질문과 답변</h1>
+<p class="sub">검색어 하나로 고정 길이 청크와 재귀 분할 청크(각 200자, 40자 겹침)를 따로 검색합니다. 임베딩은 multilingual-e5-small, 답변은 claude-haiku-5-5가 각 방식의 검색 결과 5개만 근거로 만듭니다.</p>
+<form id="form"><input id="q" placeholder="예: 세 사람의 형제 순서는 어떻게 정해졌나?" aria-label="검색어" maxlength="200" required><button id="go" disabled>질문하기</button></form>
+<form id="codeform"><input id="code" type="password" placeholder="접속 코드 (비우면 검색만 합니다)" aria-label="접속 코드" autocomplete="off"></form>
+<div class="examples" id="examples"></div>
+<p class="sub" id="msg" role="status">임베딩 모델을 불러오는 중입니다. 처음에는 약 120MB를 받습니다.</p>
+<div class="cols">
+<section><h2>고정 길이</h2><div class="answer" id="a-fixed" hidden></div><div id="fixed"></div></section>
+<section><h2>재귀 분할</h2><div class="answer" id="a-recursive" hidden></div><div id="recursive"></div></section>
+</div>
+</main>
+<script type="module">
+import { pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.5";
+const $ = id => document.getElementById(id);
+const say = text => ($("msg").textContent = text);
+let embed, busy = false;
+
+for (const text of ["장비는 무슨 일을 하나?", "세 사람의 형제 순서는 어떻게 정해졌나?", "수레가 도랑에 빠졌을 때 누가 도왔나?"]) {
+  const b = Object.assign(document.createElement("button"), { type: "button", textContent: text });
+  b.onclick = () => { $("q").value = text; if (embed) search(); };
+  $("examples").append(b);
+}
+
+// 두 청크가 원문에서 40자 넘게 겹치면 같은 대목으로 본다.
+const overlaps = (a, b) => Math.min(a.end, b.end) - Math.max(a.start, b.start) > 40;
+
+function showAnswer(kind, a) {
+  const box = $("a-" + kind);
+  box.hidden = !a;
+  if (!a) return;
+  const text = Object.assign(document.createElement("p"), { textContent: a.error || a.answer });
+  const note = document.createElement("small");
+  if (!a.error) note.textContent = (a.sources.length ? `근거 청크 #${a.sources.join(", #")} · ` : "") + `${a.seconds.toFixed(1)}초`;
+  box.replaceChildren(text, note);
+}
+
+function show(kind, hits, others, used = []) {
+  $(kind).replaceChildren(...hits.map((hit, i) => {
+    const card = document.createElement("article"); card.className = "hit";
+    const head = document.createElement("header");
+    const rank = Object.assign(document.createElement("b"), { textContent: `${i + 1}위` });
+    head.append(rank, `유사도 ${hit.score.toFixed(3)}`, `청크 #${hit.number} · ${hit.length}자`);
+    const same = others.findIndex(o => overlaps(hit, o));
+    if (same >= 0) head.append(Object.assign(document.createElement("span"), { className: "shared", textContent: `상대 ${same + 1}위와 같은 대목` }));
+    const meter = document.createElement("div"); meter.className = "meter";
+    meter.append(Object.assign(document.createElement("i"), { style: `width:${Math.max(0, Math.min(1, hit.score)) * 100}%` }));
+    card.append(head, meter, hit.text);
+    if (used.includes(hit.number)) card.classList.add("used");
+    card.dataset.start = hit.start; card.dataset.end = hit.end;
+    card.onclick = () => {
+      for (const c of document.querySelectorAll(".hit")) c.classList.toggle("on", overlaps(hit, { start: +c.dataset.start, end: +c.dataset.end }));
+    };
+    return card;
+  }));
+}
+
+async function search() {
+  const query = $("q").value.trim();
+  if (!query || busy) return;
+  busy = true; $("go").disabled = true; say("검색 중…");
+  try {
+    const started = performance.now();
+    const output = await embed("query: " + query, { pooling: "mean", normalize: true });
+    const code = $("code").value;
+    say(code ? "검색하고 답변을 만드는 중…" : "검색 중…");
+    showAnswer("fixed"); showAnswer("recursive");
+    const res = await fetch(code ? "/api/ask" : "/api/search", { method: "POST",
+      headers: { "content-type": "application/json", ...(code ? { "x-access-code": encodeURIComponent(code) } : {}) },
+      body: JSON.stringify({ question: query, vector: Array.from(output.data) }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || res.status);
+    const results = data.results || data, answers = data.answers || {};
+    for (const [kind, other] of [["fixed", "recursive"], ["recursive", "fixed"]]) {
+      showAnswer(kind, answers[kind]);
+      show(kind, results[kind], results[other], answers[kind]?.sources);
+    }
+    say(`"${query}" 완료 (${((performance.now() - started) / 1000).toFixed(2)}초). ${code ? "" : "답변을 받으려면 접속 코드를 넣으세요. "}카드를 누르면 겹치는 대목이 표시됩니다.`);
+  } catch (err) { say(`검색하지 못했습니다: ${err.message}`); }
+  busy = false; $("go").disabled = false;
+}
+$("form").onsubmit = $("codeform").onsubmit = e => { e.preventDefault(); if (embed) search(); };
+
+try {
+  embed = await pipeline("feature-extraction", "Xenova/multilingual-e5-small", { dtype: "q8" });
+  $("go").disabled = false; say("준비됐습니다.");
+} catch (err) { say(`모델을 불러오지 못했습니다: ${err.message}`); }
+</script>
+</body>
+</html>
