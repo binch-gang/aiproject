@@ -1,14 +1,3 @@
-// ── 아티팩트의 Claude 호출: 도구는 모델이 부르면 여기서 실행된다. ──
-let SAMPLE = null, modelUsed = '';
-async function runAgent(env, system, content, tools, execute) {
-  const res = await SAMPLE(`${system}\n\n${content}`, {
-    model: MODEL, modelTier: 'quick', cache: false,
-    tools: tools.map(t => ({ name: t.name, description: t.description, inputSchema: t.input_schema, execute: async input => execute(t.name, input) })),
-  });
-  modelUsed = res.modelApplied || modelUsed;
-  return res.text.trim();
-}
-
 // ── 질문 가이드: 묻는 방법 다섯 가지와 눌러 쓰는 예시 ──
 const GUIDE = [
   ['알리바이', '시각을 콕 집어 물으세요. "그날 뭐 했어요?"보다 시각이 들어간 질문에 구체적인 답이 나옵니다.', {
@@ -29,18 +18,12 @@ const GUIDE = [
     ['아까 한 말과 다릅니다. 다시 설명해 주세요.', '다른 분의 말과 어긋납니다. 어느 쪽이 맞습니까?']],
 ];
 
-// ── 화면 ──
+// ── 화면: 아티팩트와 웹이 함께 쓴다. 모델을 부르는 일은 backend가 맡는다. ──
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text ?? '', className: cls || '' });
-const fresh = () => ({ asked: 0, over: false, evidence: [...START], notes: [], pressure: { han: 20, oh: 20, yoon: 20 }, logs: { han: [], oh: [], yoon: [] } });
 const mood = p => p >= 70 ? '흔들림' : p >= 45 ? '긴장' : '차분함';
-let state = fresh(), current = 'han', shown = null, found = [], working = false, game = 0, tab = 0;
-const save = () => { try { localStorage.setItem('mystery-artifact', JSON.stringify(state)); } catch {} };
-function busy(on, text) { working = on; for (const id of ['send', 'judge', 'restart', 'accuseOpen']) $(id).disabled = on; $('msg').textContent = text || ''; }
-function fail(e) {
-  const why = e.code === 'not_granted' ? 'Claude 사용을 허용해야 용의자가 대답합니다.' : e.code === 'rate_limited' ? '요청이 많습니다. 잠시 뒤 다시 시도하세요.' : `대답을 받지 못했습니다 (${e.code || e.message}). 다시 시도하세요.`;
-  busy(false, why);
-}
+let state = null, current = 'han', shown = null, found = [], working = false, game = 0, tab = 0;
+function busy(on, text) { working = on; for (const id of ['begin', 'send', 'judge', 'restart', 'accuseOpen']) $(id).disabled = on; $('msg').textContent = text || ''; }
 function render() {
   $('intro').hidden = true; $('game').hidden = false; $('hero').classList.add('small'); $('game').className = current;
   const left = MAX_QUESTIONS - state.asked, s = SUSPECTS[current], p = state.pressure[current];
@@ -75,30 +58,25 @@ function render() {
     if (shown === id) h.append(el('em', '내미는 중')); else if (found.includes(id)) h.append(el('em', '새 단서'));
     b.append(h, el('p', EVIDENCE[id][1])); b.onclick = () => { shown = shown === id ? null : id; render(); }; return b;
   }));
-  const total = Object.keys(EVIDENCE).length, rest = total - state.evidence.length;
-  $('count').textContent = `${state.evidence.length}/${total}`;
+  const rest = TOTAL - state.evidence.length;
+  $('count').textContent = `${state.evidence.length}/${TOTAL}`;
   $('rest').textContent = rest ? `아직 못 찾은 단서 ${rest}개` : '단서를 모두 찾았습니다.';
   $('notes').replaceChildren(...(state.notes.length ? state.notes.map(n => el('p', n)) : [el('p', '진술이 어긋나면 여기에 적힙니다.')]));
   $('showing').hidden = !shown; $('showName').textContent = shown ? `내밀 증거: ${EVIDENCE[shown][0]}` : '';
   $('ask').hidden = $('guide').hidden = state.over || left < 1; $('accuseOpen').hidden = state.over;
-  $('model').textContent = modelUsed ? `사용 모델: ${modelUsed}` : '';
+  $('model').textContent = backend.footer();
 }
 $('unshow').onclick = () => { shown = null; render(); };
 $('ask').onsubmit = async e => {
   e.preventDefault(); const message = $('q').value.trim(); if (!message || working) return;
-  if (!SAMPLE) return void ($('msg').textContent = '이 화면에서는 Claude를 쓸 수 없습니다. claude.ai에 로그인해 아티팩트를 열어 주세요.');
-  const id = current, show = shown, mine = game, next = structuredClone(state); // 실패하면 진행 상태를 바꾸지 않는다
+  const id = current, show = shown, mine = game;
   busy(true, `${SUSPECTS[id].name}이(가) 생각하는 중…`);
   try {
-    const answer = await interrogate({}, next, id, message, show);
-    $('msg').textContent = '심판이 진술을 대조하는 중…';
-    const note = await judgeAnswer({}, next, id, message, answer.reply).catch(() => null);
+    const out = await backend.ask(state, id, message, show, text => { $('msg').textContent = text; });
     if (mine !== game) return;
-    if (note && !next.notes.includes(note)) next.notes = [...next.notes, note].slice(-10);
-    next.logs[id].push([show ? `[${EVIDENCE[show][0]}] ${message}` : message, answer.reply]); next.asked++;
-    state = next; found = answer.found; shown = null; $('q').value = ''; save(); render();
+    state = out.state; found = out.found; shown = null; $('q').value = ''; backend.save(state); render();
     busy(false, found.length ? `새 증거: ${found.map(k => EVIDENCE[k][0]).join(', ')}` : (state.asked >= MAX_QUESTIONS ? '질문을 모두 썼습니다. 범인을 지목하세요.' : ''));
-  } catch (err) { if (mine === game) fail(err); }
+  } catch (err) { if (mine === game) busy(false, backend.why(err)); }
 };
 $('accuseOpen').onclick = () => {
   const input = (type, name, value) => Object.assign(document.createElement('input'), { type, name, value });
@@ -111,27 +89,35 @@ $('accuse').onsubmit = async e => {
   const who = document.querySelector('[name=who]:checked'), picks = [...document.querySelectorAll('[name=pick]:checked')].map(i => i.value);
   if (!who) return void ($('msg').textContent = '범인을 고르세요.');
   if (picks.length > 3) return void ($('msg').textContent = '증거는 3개까지입니다.');
-  if (!SAMPLE) return void ($('msg').textContent = '이 화면에서는 Claude를 쓸 수 없습니다.');
   const mine = game; busy(true, '심판이 판결하는 중…');
   try {
-    const r = await judgeFinal({}, state, who.value, picks, $('reason').value);
+    const r = await backend.accuse(state, who.value, picks, $('reason').value);
     if (mine !== game) return;
-    state.over = true; save(); $('accuse').hidden = true; render();
+    state = { ...state, over: true }; backend.save(state); $('accuse').hidden = true; render();
     const bar = (name, v, max) => { const d = el('div'), track = el('span'), fill = el('i'); fill.style.width = v / max * 100 + '%'; track.append(fill); d.append(el('b', name), track, el('b', `${v}/${max}`)); return d; };
     const head = el('div', '', 'verdict'), parts = el('div', '', 'parts');
     parts.append(bar('범인', r.parts.culprit, 50), bar('증거', r.parts.evidence, 30), bar('추리', r.parts.reasoning, 20));
     head.append(el('div', `${r.score}점`, 'n'), parts);
     $('result').replaceChildren(el('h2', r.correct ? '범인을 맞혔습니다' : '범인이 아닙니다'), head, el('p', r.feedback), el('p', '사건의 전말: ' + r.solution));
     $('result').hidden = false; $('result').scrollIntoView({ behavior: 'smooth' }); busy(false);
-  } catch (err) { if (mine === game) fail(err); }
+  } catch (err) { if (mine === game) busy(false, backend.why(err)); }
 };
-function start() { game++; state = fresh(); shown = null; found = []; current = 'han'; tab = 0; save(); $('accuse').hidden = $('result').hidden = true; $('q').value = ''; busy(false); render(); }
-$('begin').onclick = start; $('restart').onclick = start;
+async function start() {
+  if (working) return;
+  const mine = ++game; busy(true, '사건 파일을 여는 중…');
+  try {
+    const opened = await backend.start();
+    if (mine !== game) return;
+    state = opened; shown = null; found = []; current = 'han'; tab = 0; backend.save(state);
+    $('accuse').hidden = $('result').hidden = true; $('q').value = ''; $('reason').value = ''; busy(false); render(); scrollTo(0, 0);
+  } catch (err) { if (mine === game) busy(false, backend.why(err)); }
+}
+$('gate').onsubmit = e => { e.preventDefault(); start(); };
+$('restart').onclick = start;
 $('hero').insertAdjacentHTML('afterbegin', scene()); snow($('hero'));
 $('introCase').textContent = CASE;
 $('files').replaceChildren(...Object.entries(SUSPECTS).map(([id, s]) => {
   const f = el('div', '', 'file ' + id), pic = el('div', '', 'pic'), t = el('div', '', 'txt');
   pic.innerHTML = card(id, 20); t.append(el('h3', s.name), el('b', s.role), el('p', LOOK[id].bio)); f.append(pic, t); return f;
 }));
-try { const s = JSON.parse(localStorage.getItem('mystery-artifact')); if (s && s.logs && s.asked > 0 && !s.over) { state = s; render(); } } catch {}
-if (window.claude?.use) claude.use('sample').then(f => { SAMPLE = f; });
+state = backend.load(); if (state) render();
